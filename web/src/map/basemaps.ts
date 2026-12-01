@@ -1,4 +1,4 @@
-import type { StyleSpecification } from 'maplibre-gl';
+import type { RasterSourceSpecification, StyleSpecification } from 'maplibre-gl';
 
 /**
  * Basemaps. All are free to use without an API key:
@@ -78,16 +78,16 @@ async function aerial(vector?: StyleSpecification): Promise<StyleSpecification> 
   ]);
   const waterLayer = vector?.layers.find((l) => 'source-layer' in l && l['source-layer'] === 'water');
   const waterSource = waterLayer && 'source' in waterLayer ? waterLayer.source : undefined;
+  // The service's tiles minus its blank "no imagery" ones (see usgsTiles.ts).
+  const usgsRaster: RasterSourceSpecification = {
+    type: 'raster',
+    tiles: ['usgs://USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
+    tileSize: 256,
+  };
   const sources: StyleSpecification['sources'] = {
-    // Soft imagery for everything the tile protocol blanks out (Mexico, Canada).
-    'basemap-low': { ...imagery.sources.basemap, maxzoom: 8 } as StyleSpecification['sources'][string],
-    // The service's own tiles, minus its blank "no imagery" ones (see usgsTiles.ts).
-    basemap: {
-      type: 'raster',
-      tiles: ['usgs://USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
-      tileSize: 256,
-      maxzoom: 16,
-    },
+    // Soft imagery for what the full-resolution layer leaves transparent (Mexico, Canada).
+    'basemap-low': { ...usgsRaster, maxzoom: 8, attribution: USGS_ATTRIBUTION },
+    basemap: { ...usgsRaster, maxzoom: 16 },
   };
   if (!waterSource) {
     sources.ocean = { type: 'vector', url: OPENFREEMAP_PLANET, attribution: OSM_ATTRIBUTION };

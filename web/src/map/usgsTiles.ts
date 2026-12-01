@@ -17,8 +17,9 @@ export const USGS_TILE_HOST = 'https://basemap.nationalmap.gov/arcgis/rest/servi
 /** Real imagery tiles are well above this; the blank tile is about 2.4 KB. */
 export const BLANK_TILE_MAX_BYTES = 4096;
 
-const TRANSPARENT_PNG = Uint8Array.from(
-  atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='),
+/** A 1x1 fully transparent PNG (checked by the test). */
+export const TRANSPARENT_PNG = Uint8Array.from(
+  atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg=='),
   (c) => c.charCodeAt(0),
 );
 
