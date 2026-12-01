@@ -10,7 +10,8 @@
  * (a z8-capped copy of the same service, then the background) show through.
  *
  * Tiles on the edge of the footprint hold imagery on one side and white on the
- * other, so those get their white part faded to transparent too.
+ * other (sometimes only a thin strip), so those get the white that touches their
+ * edge faded to transparent too.
  *
  * Tile URL: usgs://<service>/MapServer/tile/{z}/{y}/{x}
  */
@@ -47,38 +48,60 @@ export const WHITE_FLOOR = 252;
 /** Below this brightness a pixel is left fully opaque; between the two it fades out. */
 export const WHITE_FADE_FROM = 235;
 /**
- * A tile is cut only when at least this share of it is pure white. Imagery tiles
- * measure exactly 0 (253 sampled across the western US), and a one-row strip of
- * white at the edge of the footprint is about 1.6% of the 64x64 sample.
+ * A tile is cut when pure white that touches its edge makes up at least this
+ * share of it. Of 406 sampled US imagery tiles, none had any such white except
+ * one mostly-offshore coastal tile, and the most white of any kind, anywhere in
+ * a tile, was 7 pixels; the thin strips along the border are 1,000 or more.
  */
-export const PARTIAL_MIN_SHARE = 0.005;
+export const EDGE_WHITE_MIN_SHARE = 0.001;
 /** Tiles bigger than this are scenery all over; skip the analysis. */
 export const ANALYSIS_MAX_BYTES = 40_000;
 
-/** Share of pixels at least `floor` in every channel. */
-export function whiteShare(rgba: ArrayLike<number>, floor = WHITE_FLOOR): number {
-  const total = rgba.length / 4;
-  if (total === 0) return 0;
-  let n = 0;
-  for (let i = 0; i < rgba.length; i += 4) {
-    if (rgba[i] >= floor && rgba[i + 1] >= floor && rgba[i + 2] >= floor) n++;
+const minChannel = (rgba: ArrayLike<number>, i: number) => Math.min(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]);
+
+/** Pixel indices reached from `seeds` through 4-connected pixels at least `floor` bright. */
+function floodLight(rgba: ArrayLike<number>, width: number, height: number, seeds: Iterable<number>, floor: number) {
+  const seen = new Uint8Array(width * height);
+  const stack: number[] = [];
+  const out: number[] = [];
+  const visit = (i: number) => {
+    if (seen[i] || minChannel(rgba, i) < floor) return;
+    seen[i] = 1;
+    stack.push(i);
+  };
+  for (const i of seeds) visit(i);
+  while (stack.length) {
+    const i = stack.pop()!;
+    out.push(i);
+    const x = i % width;
+    const y = (i - x) / width;
+    if (x > 0) visit(i - 1);
+    if (x < width - 1) visit(i + 1);
+    if (y > 0) visit(i - width);
+    if (y < height - 1) visit(i + width);
   }
-  return n / total;
+  return out;
 }
 
 /**
  * Some tiles straddle the edge of the imagery footprint: imagery on one side of
- * a curved edge, white on the other. Fades the white to transparent in place,
- * so the soft edge blends instead of leaving a white fringe.
+ * an edge, white on the other, sometimes just a thin strip of it. Fades the white
+ * that touches the tile's edge to transparent in place, with a soft edge so no
+ * white fringe is left. Returns false, changing nothing, when the tile has none
+ * (white elsewhere in the tile, like a roof or snow, is scenery and stays).
  */
-export function keyOutWhite(rgba: Uint8ClampedArray | Uint8Array): void {
-  for (let i = 0; i < rgba.length; i += 4) {
-    const m = Math.min(rgba[i], rgba[i + 1], rgba[i + 2]);
-    if (m >= WHITE_FLOOR) rgba[i + 3] = 0;
-    else if (m > WHITE_FADE_FROM) {
-      rgba[i + 3] = Math.min(rgba[i + 3], Math.round((255 * (WHITE_FLOOR - m)) / (WHITE_FLOOR - WHITE_FADE_FROM)));
-    }
+export function keyOutEdgeWhite(rgba: Uint8ClampedArray | Uint8Array, width: number, height: number): boolean {
+  const edge: number[] = [];
+  for (let x = 0; x < width; x++) edge.push(x, (height - 1) * width + x);
+  for (let y = 0; y < height; y++) edge.push(y * width, y * width + width - 1);
+  const white = floodLight(rgba, width, height, edge, WHITE_FLOOR);
+  if (white.length / (width * height) < EDGE_WHITE_MIN_SHARE) return false;
+  for (const i of floodLight(rgba, width, height, white, WHITE_FADE_FROM + 1)) {
+    const m = minChannel(rgba, i);
+    const alpha = m >= WHITE_FLOOR ? 0 : Math.round((255 * (WHITE_FLOOR - m)) / (WHITE_FLOOR - WHITE_FADE_FROM));
+    rgba[i * 4 + 3] = Math.min(rgba[i * 4 + 3], alpha);
   }
+  return true;
 }
 
 type Canvas2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -110,30 +133,20 @@ async function cleanTile(bytes: ArrayBuffer): Promise<ArrayBuffer> {
   if (bytes.byteLength >= ANALYSIS_MAX_BYTES) return bytes;
   try {
     const bitmap = await createImageBitmap(new Blob([bytes]));
-    const probeSize = 64;
-    const probe = makeCanvas(probeSize, probeSize);
-    const probeCtx = probe.getContext('2d') as Canvas2D | null;
-    if (!probeCtx) return bytes;
-    probeCtx.drawImage(bitmap, 0, 0, probeSize, probeSize);
-    const sample = probeCtx.getImageData(0, 0, probeSize, probeSize).data;
-    if (bytes.byteLength < BLANK_TILE_MAX_BYTES && isMostlyWhite(sample)) {
-      bitmap.close();
-      return TRANSPARENT_PNG.slice().buffer;
-    }
-    if (whiteShare(sample) < PARTIAL_MIN_SHARE) {
+    const { width, height } = bitmap;
+    const canvas = makeCanvas(width, height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true }) as Canvas2D | null;
+    if (!ctx) {
       bitmap.close();
       return bytes;
     }
-    const { width, height } = bitmap;
-    const full = makeCanvas(width, height);
-    const ctx = full.getContext('2d') as Canvas2D | null;
-    if (!ctx) return bytes;
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close();
     const image = ctx.getImageData(0, 0, width, height);
-    keyOutWhite(image.data);
+    if (bytes.byteLength < BLANK_TILE_MAX_BYTES && isMostlyWhite(image.data)) return TRANSPARENT_PNG.slice().buffer;
+    if (!keyOutEdgeWhite(image.data, width, height)) return bytes;
     ctx.putImageData(image, 0, 0);
-    return await canvasToPng(full);
+    return await canvasToPng(canvas);
   } catch {
     return TRANSPARENT_PNG.slice().buffer;
   }

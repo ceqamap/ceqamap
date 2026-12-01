@@ -1,14 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { inflateSync } from 'node:zlib';
-import {
-  BLANK_TILE_MAX_BYTES,
-  isMostlyWhite,
-  keyOutWhite,
-  PARTIAL_MIN_SHARE,
-  TRANSPARENT_PNG,
-  whiteShare,
-} from './usgsTiles.ts';
+import { BLANK_TILE_MAX_BYTES, isMostlyWhite, keyOutEdgeWhite, TRANSPARENT_PNG } from './usgsTiles.ts';
 
 describe('usgsTiles', () => {
   const pixels = (n: number, rgb: [number, number, number], base: number[] = []) => {
@@ -60,21 +53,68 @@ describe('usgsTiles', () => {
     assert.deepEqual([...pixels], [0, 0, 0, 0, 0]); // filter byte, then r, g, b, a
   });
 
-  it('measures the share of pure-white pixels', () => {
-    const px = new Uint8Array([255, 255, 255, 255, 253, 254, 255, 255, 240, 240, 240, 255, 10, 10, 10, 255]);
-    assert.equal(whiteShare(px), 0.5);
-    assert.equal(whiteShare(new Uint8Array([])), 0);
-    assert.ok(PARTIAL_MIN_SHARE > 0 && PARTIAL_MIN_SHARE < 0.2);
+  /** A width x height RGBA image: `fill(x, y)` returns [r, g, b] for each pixel. */
+  const image = (width: number, height: number, fill: (x: number, y: number) => [number, number, number]) => {
+    const data = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const o = (y * width + x) * 4;
+        data.set([...fill(x, y), 255], o);
+      }
+    }
+    return data;
+  };
+  const scenery: [number, number, number] = [90, 100, 70];
+  const white: [number, number, number] = [255, 255, 255];
+  const alphaAt = (data: Uint8Array, width: number, x: number, y: number) => data[(y * width + x) * 4 + 3];
+
+  it('cuts a thin white strip along a tile edge and leaves the imagery', () => {
+    const W = 40;
+    const data = image(W, W, (_x, y) => (y < 2 ? white : scenery)); // 5% strip along the top
+    assert.equal(keyOutEdgeWhite(data, W, W), true);
+    assert.equal(alphaAt(data, W, 10, 0), 0);
+    assert.equal(alphaAt(data, W, 10, 1), 0);
+    assert.equal(alphaAt(data, W, 10, 2), 255);
+    assert.deepEqual([...data.subarray((5 * W + 5) * 4, (5 * W + 5) * 4 + 3)], scenery);
   });
 
-  it('fades white to transparent and leaves imagery alone', () => {
-    // white, near-white (halfway through the fade), pale scenery, dark scenery
-    const px = new Uint8Array([255, 255, 255, 255, 244, 244, 244, 255, 230, 225, 215, 255, 20, 90, 60, 255]);
-    keyOutWhite(px);
-    assert.equal(px[3], 0);
-    assert.ok(px[7] > 100 && px[7] < 155, `fade alpha ${px[7]}`);
-    assert.equal(px[11], 255);
-    assert.equal(px[15], 255);
-    assert.deepEqual([...px.subarray(12, 15)], [20, 90, 60]);
+  it('cuts the white side of a curved footprint edge', () => {
+    const W = 40;
+    const data = image(W, W, (x, y) => (x + y > 50 ? white : scenery)); // white lower-right corner
+    assert.equal(keyOutEdgeWhite(data, W, W), true);
+    assert.equal(alphaAt(data, W, 39, 39), 0);
+    assert.equal(alphaAt(data, W, 2, 2), 255);
+  });
+
+  it('leaves white that does not touch the tile edge, like a roof or a patch of snow', () => {
+    const W = 40;
+    const data = image(W, W, (x, y) => (x >= 15 && x < 25 && y >= 15 && y < 25 ? white : scenery));
+    assert.equal(keyOutEdgeWhite(data, W, W), false);
+    assert.equal(alphaAt(data, W, 20, 20), 255);
+  });
+
+  it('leaves a tile with no white at all, and one with only a few edge pixels', () => {
+    const W = 40;
+    assert.equal(
+      keyOutEdgeWhite(
+        image(W, W, () => scenery),
+        W,
+        W,
+      ),
+      false,
+    );
+    const speck = image(W, W, (x, y) => (x === 0 && y === 0 ? white : scenery)); // 1 of 1600 pixels
+    assert.equal(keyOutEdgeWhite(speck, W, W), false);
+    assert.equal(alphaAt(speck, W, 0, 0), 255);
+  });
+
+  it('fades near-white pixels beside the cut instead of leaving a fringe', () => {
+    const W = 40;
+    // rows 0-1 white, row 2 near white (min 244, halfway through the fade), the rest scenery
+    const data = image(W, W, (_x, y) => (y < 2 ? white : y === 2 ? [244, 244, 244] : scenery));
+    assert.equal(keyOutEdgeWhite(data, W, W), true);
+    const fringe = alphaAt(data, W, 10, 2);
+    assert.ok(fringe > 100 && fringe < 155, `fringe alpha ${fringe}`);
+    assert.equal(alphaAt(data, W, 10, 3), 255);
   });
 });
