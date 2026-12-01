@@ -18,6 +18,7 @@ import {
 } from './areaLayers.ts';
 import { type Basemap, type BasemapId, GLYPHS } from './basemaps.ts';
 import { BasemapWatch, type MapErrorLike } from './basemapWatch.ts';
+import { usgsTile } from './usgsTiles.ts';
 import {
   applyStages,
   arrivalOpacity,
@@ -118,6 +119,7 @@ function registerPmtiles() {
   if (protocolRegistered) return;
   const protocol = new Protocol();
   maplibregl.addProtocol('pmtiles', protocol.tile);
+  maplibregl.addProtocol('usgs', usgsTile);
   protocolRegistered = true;
 }
 

@@ -162,6 +162,30 @@ export function paperify(style: StyleSpecification, palette: 'paper' | 'night'):
 }
 
 /**
+ * Ocean tone for the aerial basemaps. USGS imagery has no tiles over open
+ * water and its coastal tiles carry stretched edge pixels, so the aerial styles
+ * paint this over the ocean and use it as the background where tiles are missing.
+ */
+export const AERIAL_OCEAN = '#223c49';
+
+/**
+ * Solid ocean fill from OpenMapTiles water polygons (class "ocean"), drawn over
+ * the imagery to hide missing tiles, tile-shaped gaps and edge streaks along the
+ * coast. It fades out between z13 and z15, where the imagery is detailed and
+ * the OpenStreetMap shoreline would start to cut into piers and harbors.
+ */
+export function oceanMask(source: string): LayerSpecification {
+  return {
+    id: 'ocean-mask',
+    type: 'fill',
+    source,
+    'source-layer': 'water',
+    filter: ['==', ['get', 'class'], 'ocean'],
+    paint: { 'fill-color': AERIAL_OCEAN, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 0] },
+  } as LayerSpecification;
+}
+
+/**
  * Turn an OpenMapTiles style into a transparent overlay for aerial imagery:
  * place names, major roads, and boundaries only, in white with a dark halo.
  * Used for "Aerial + labels" after USGS retired its USGSImageryTopo service.

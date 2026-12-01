@@ -1,4 +1,4 @@
-import type { StyleSpecification } from 'maplibre-gl';
+import type { RasterSourceSpecification, StyleSpecification } from 'maplibre-gl';
 
 /**
  * Basemaps. All are free to use without an API key:
@@ -36,6 +36,7 @@ export interface Basemap {
 export const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 export const LABEL_FONT = ['Noto Sans Bold'];
 
+const OPENFREEMAP_PLANET = 'https://tiles.openfreemap.org/planet';
 const OSM_ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' +
@@ -63,9 +64,59 @@ function usgs(service: string, maxzoom: number): () => Promise<StyleSpecificatio
   });
 }
 
+/**
+ * USGS aerial imagery, with the ocean painted over (see oceanMask) and its blank
+ * out-of-coverage tiles made transparent (see usgsTiles.ts). `vector` is
+ * an OpenFreeMap style that is already being loaded; its source supplies the
+ * water polygons, otherwise the planet tileset is added just for the mask.
+ * If those tiles fail the mask simply doesn't draw and the background shows.
+ */
+async function aerial(vector?: StyleSpecification): Promise<StyleSpecification> {
+  const [imagery, { AERIAL_OCEAN, oceanMask }] = await Promise.all([
+    usgs('USGSImageryOnly', 16)(),
+    import('./paperify.ts'),
+  ]);
+  const waterLayer = vector?.layers.find((l) => 'source-layer' in l && l['source-layer'] === 'water');
+  const waterSource = waterLayer && 'source' in waterLayer ? waterLayer.source : undefined;
+  // The service's tiles minus its blank "no imagery" ones (see usgsTiles.ts).
+  const usgsRaster: RasterSourceSpecification = {
+    type: 'raster',
+    tiles: ['usgs://USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
+    tileSize: 256,
+  };
+  const sources: StyleSpecification['sources'] = {
+    // Soft imagery for what the full-resolution layer leaves transparent (Mexico, Canada).
+    'basemap-low': { ...usgsRaster, maxzoom: 8, attribution: USGS_ATTRIBUTION },
+    basemap: { ...usgsRaster, maxzoom: 16 },
+  };
+  if (!waterSource) {
+    sources.ocean = { type: 'vector', url: OPENFREEMAP_PLANET, attribution: OSM_ATTRIBUTION };
+  }
+  return {
+    ...imagery,
+    sources,
+    layers: [
+      { id: 'background', type: 'background', paint: { 'background-color': AERIAL_OCEAN } },
+      {
+        id: 'basemap-low',
+        type: 'raster',
+        source: 'basemap-low',
+        // The service's z8 imagery differs from its US photos at both borders: 2 to 5
+        // times as saturated (0.44 to 0.61 against 0.13 to 0.32) and 16 to 18 points
+        // darker in luminance. Lift and desaturate it so the border reads as a change
+        // of detail, not of tone. No contrast boost: it darkens the dark Canadian side.
+        paint: { 'raster-saturation': -0.6, 'raster-brightness-min': 0.1 },
+      },
+      { id: 'basemap', type: 'raster', source: 'basemap' },
+      oceanMask(waterSource ?? 'ocean'),
+    ],
+  };
+}
+
 /** USGS aerial imagery with OpenStreetMap labels drawn on top. */
 async function imageryWithLabels(): Promise<StyleSpecification> {
-  const [imagery, vector] = await Promise.all([usgs('USGSImageryOnly', 16)(), openFreeMap('positron')]);
+  const vector = await openFreeMap('positron');
+  const imagery = await aerial(vector);
   const { labelOverlay } = await import('./paperify.ts');
   return {
     ...imagery,
@@ -114,7 +165,7 @@ export const BASEMAPS: readonly Basemap[] = [
     style: () => openFreeMap('liberty'),
   },
   { id: 'topo', label: 'USGS Topo', mode: 'light', swatch: '#d9e4c8', style: usgs('USGSTopo', 16) },
-  { id: 'imagery', label: 'Aerial', mode: 'dark', swatch: '#4a5a3c', style: usgs('USGSImageryOnly', 16) },
+  { id: 'imagery', label: 'Aerial', mode: 'dark', swatch: '#4a5a3c', style: () => aerial() },
   {
     id: 'hybrid',
     label: 'Aerial + labels',
