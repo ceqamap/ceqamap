@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { BLANK_TILE_MAX_BYTES, isMostlyWhite, TRANSPARENT_PNG } from './usgsTiles.ts';
+import {
+  BLANK_TILE_MAX_BYTES,
+  isMostlyWhite,
+  keyOutWhite,
+  PARTIAL_MIN_SHARE,
+  TRANSPARENT_PNG,
+  whiteShare,
+} from './usgsTiles.ts';
 
 describe('usgsTiles', () => {
   const pixels = (n: number, rgb: [number, number, number], base: number[] = []) => {
@@ -51,5 +58,23 @@ describe('usgsTiles', () => {
     assert.equal(header[9], 6); // RGBA
     const pixels = inflateSync(Buffer.concat(data));
     assert.deepEqual([...pixels], [0, 0, 0, 0, 0]); // filter byte, then r, g, b, a
+  });
+
+  it('measures the share of pure-white pixels', () => {
+    const px = new Uint8Array([255, 255, 255, 255, 253, 254, 255, 255, 240, 240, 240, 255, 10, 10, 10, 255]);
+    assert.equal(whiteShare(px), 0.5);
+    assert.equal(whiteShare(new Uint8Array([])), 0);
+    assert.ok(PARTIAL_MIN_SHARE > 0 && PARTIAL_MIN_SHARE < 0.2);
+  });
+
+  it('fades white to transparent and leaves imagery alone', () => {
+    // white, near-white (halfway through the fade), pale scenery, dark scenery
+    const px = new Uint8Array([255, 255, 255, 255, 244, 244, 244, 255, 230, 225, 215, 255, 20, 90, 60, 255]);
+    keyOutWhite(px);
+    assert.equal(px[3], 0);
+    assert.ok(px[7] > 100 && px[7] < 155, `fade alpha ${px[7]}`);
+    assert.equal(px[11], 255);
+    assert.equal(px[15], 255);
+    assert.deepEqual([...px.subarray(12, 15)], [20, 90, 60]);
   });
 });
