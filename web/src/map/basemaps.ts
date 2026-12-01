@@ -36,6 +36,7 @@ export interface Basemap {
 export const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 export const LABEL_FONT = ['Noto Sans Bold'];
 
+const OPENFREEMAP_PLANET = 'https://tiles.openfreemap.org/planet';
 const OSM_ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' +
@@ -63,9 +64,41 @@ function usgs(service: string, maxzoom: number): () => Promise<StyleSpecificatio
   });
 }
 
+/**
+ * USGS aerial imagery, with the ocean painted over (see oceanMask). `vector` is
+ * an OpenFreeMap style that is already being loaded; its source supplies the
+ * water polygons, otherwise the planet tileset is added just for the mask.
+ * If those tiles fail the mask simply doesn't draw and the background shows.
+ */
+async function aerial(vector?: StyleSpecification): Promise<StyleSpecification> {
+  const [imagery, { AERIAL_OCEAN, oceanMask }] = await Promise.all([
+    usgs('USGSImageryOnly', 16)(),
+    import('./paperify.ts'),
+  ]);
+  const waterSource = vector?.layers.find(
+    (l) => 'source-layer' in l && l['source-layer'] === 'water' && 'source' in l,
+  )?.source;
+  const sources = waterSource
+    ? imagery.sources
+    : {
+        ...imagery.sources,
+        ocean: { type: 'vector', url: OPENFREEMAP_PLANET, attribution: OSM_ATTRIBUTION } as const,
+      };
+  return {
+    ...imagery,
+    sources,
+    layers: [
+      { id: 'background', type: 'background', paint: { 'background-color': AERIAL_OCEAN } },
+      ...imagery.layers.filter((l) => l.type !== 'background'),
+      oceanMask(waterSource ?? 'ocean'),
+    ],
+  };
+}
+
 /** USGS aerial imagery with OpenStreetMap labels drawn on top. */
 async function imageryWithLabels(): Promise<StyleSpecification> {
-  const [imagery, vector] = await Promise.all([usgs('USGSImageryOnly', 16)(), openFreeMap('positron')]);
+  const vector = await openFreeMap('positron');
+  const imagery = await aerial(vector);
   const { labelOverlay } = await import('./paperify.ts');
   return {
     ...imagery,
@@ -114,7 +147,7 @@ export const BASEMAPS: readonly Basemap[] = [
     style: () => openFreeMap('liberty'),
   },
   { id: 'topo', label: 'USGS Topo', mode: 'light', swatch: '#d9e4c8', style: usgs('USGSTopo', 16) },
-  { id: 'imagery', label: 'Aerial', mode: 'dark', swatch: '#4a5a3c', style: usgs('USGSImageryOnly', 16) },
+  { id: 'imagery', label: 'Aerial', mode: 'dark', swatch: '#4a5a3c', style: () => aerial() },
   {
     id: 'hybrid',
     label: 'Aerial + labels',

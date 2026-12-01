@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { StyleSpecification } from 'maplibre-gl';
-import { labelOverlay, PALETTES, paperify, roleFor } from './paperify.ts';
+import { AERIAL_OCEAN, labelOverlay, oceanMask, PALETTES, paperify, roleFor } from './paperify.ts';
 
 type Layer = { paint: Record<string, unknown>; layout?: Record<string, unknown> };
 
@@ -64,5 +64,19 @@ describe('paperify', () => {
     assert.equal(out[2].paint['text-color'], '#ffffff');
     assert.equal(out[2].layout?.['icon-image'], undefined);
     assert.equal(out[0].paint['line-width'], 2);
+  });
+
+  it('builds an ocean mask over water polygons that fades out at high zoom', () => {
+    const layer = oceanMask('openmaptiles') as unknown as {
+      source: string;
+      'source-layer': string;
+      filter: unknown;
+      paint: Record<string, unknown>;
+    };
+    assert.equal(layer.source, 'openmaptiles');
+    assert.equal(layer['source-layer'], 'water');
+    assert.deepEqual(layer.filter, ['==', ['get', 'class'], 'ocean']);
+    assert.equal(layer.paint['fill-color'], AERIAL_OCEAN);
+    assert.deepEqual(layer.paint['fill-opacity'], ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 0]);
   });
 });
