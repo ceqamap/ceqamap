@@ -46,8 +46,12 @@ export function isMostlyWhite(rgba: ArrayLike<number>, fraction = 0.99, threshol
 export const WHITE_FLOOR = 252;
 /** Below this brightness a pixel is left fully opaque; between the two it fades out. */
 export const WHITE_FADE_FROM = 235;
-/** A tile is cut only when at least this share of it is pure white. */
-export const PARTIAL_MIN_SHARE = 0.04;
+/**
+ * A tile is cut only when at least this share of it is pure white. Imagery tiles
+ * measure exactly 0 (253 sampled across the western US), and a one-row strip of
+ * white at the edge of the footprint is about 1.6% of the 64x64 sample.
+ */
+export const PARTIAL_MIN_SHARE = 0.005;
 /** Tiles bigger than this are scenery all over; skip the analysis. */
 export const ANALYSIS_MAX_BYTES = 40_000;
 

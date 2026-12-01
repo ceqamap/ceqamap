@@ -97,7 +97,15 @@ async function aerial(vector?: StyleSpecification): Promise<StyleSpecification> 
     sources,
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': AERIAL_OCEAN } },
-      { id: 'basemap-low', type: 'raster', source: 'basemap-low' },
+      {
+        id: 'basemap-low',
+        type: 'raster',
+        source: 'basemap-low',
+        // The service's z8 imagery is about four times as saturated as its US photos
+        // (saturation ~0.5 against ~0.12) and flatter; pull it toward them so the
+        // US border reads as a change of detail, not of color.
+        paint: { 'raster-saturation': -0.6, 'raster-contrast': 0.2, 'raster-brightness-min': 0.08 },
+      },
       { id: 'basemap', type: 'raster', source: 'basemap' },
       oceanMask(waterSource ?? 'ocean'),
     ],
