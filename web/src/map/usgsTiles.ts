@@ -2,8 +2,8 @@
  * USGS aerial tiles with the "no imagery here" tiles removed.
  *
  * Outside the United States the USGSImageryOnly service has low-resolution
- * imagery up to z8, and from z9 up it answers 200 with the same blank white
- * JPEG (about 2.4 KB) instead of 404, so Mexico and Canada drew as white
+ * imagery up to z8, and from z9 up it answers 200 with a blank white JPEG
+ * (a few KB at most, in a few variants) instead of 404, so Mexico and Canada drew as white
  * rectangles with stair-step edges along the border. MapLibre can't tell that
  * from imagery, so the style loads these tiles through the `usgs://` protocol,
  * which swaps blank ones for a transparent pixel and lets what's underneath
@@ -23,19 +23,27 @@ export const TRANSPARENT_PNG = Uint8Array.from(
   (c) => c.charCodeAt(0),
 );
 
-/** True when every pixel of an RGBA buffer is (near) white. */
-export function isAllWhite(rgba: ArrayLike<number>, threshold = 250): boolean {
+/**
+ * True when (nearly) the whole image is white. The blank tiles come in a few
+ * variants (plain white, or white with a stray line or text), so a tile counts
+ * when at least `fraction` of its pixels are light; real imagery, even pale salt
+ * flats or snow, stays well below that.
+ */
+export function isMostlyWhite(rgba: ArrayLike<number>, fraction = 0.99, threshold = 235): boolean {
+  const total = rgba.length / 4;
+  if (total === 0) return false;
+  let light = 0;
   for (let i = 0; i < rgba.length; i += 4) {
-    if (rgba[i] < threshold || rgba[i + 1] < threshold || rgba[i + 2] < threshold) return false;
+    if (rgba[i] >= threshold && rgba[i + 1] >= threshold && rgba[i + 2] >= threshold) light++;
   }
-  return true;
+  return light / total >= fraction;
 }
 
 /** Whether a small tile response is the blank placeholder. An undecodable one counts as blank too. */
 async function isBlankTile(bytes: ArrayBuffer): Promise<boolean> {
   try {
     const bitmap = await createImageBitmap(new Blob([bytes]));
-    const size = 16;
+    const size = 64;
     const canvas =
       typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(size, size);
     canvas.width = size;
@@ -44,7 +52,7 @@ async function isBlankTile(bytes: ArrayBuffer): Promise<boolean> {
     if (!ctx) return false;
     ctx.drawImage(bitmap, 0, 0, size, size);
     bitmap.close();
-    return isAllWhite(ctx.getImageData(0, 0, size, size).data);
+    return isMostlyWhite(ctx.getImageData(0, 0, size, size).data);
   } catch {
     return true;
   }

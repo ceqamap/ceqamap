@@ -1,16 +1,29 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { BLANK_TILE_MAX_BYTES, isAllWhite, TRANSPARENT_PNG } from './usgsTiles.ts';
+import { BLANK_TILE_MAX_BYTES, isMostlyWhite, TRANSPARENT_PNG } from './usgsTiles.ts';
 
 describe('usgsTiles', () => {
+  const pixels = (n: number, rgb: [number, number, number], base: number[] = []) => {
+    const out = [...base];
+    for (let i = 0; i < n; i++) out.push(rgb[0], rgb[1], rgb[2], 255);
+    return new Uint8Array(out);
+  };
+
   it('recognizes an all-white tile and ignores alpha', () => {
-    assert.equal(isAllWhite(new Uint8Array([255, 255, 255, 255, 254, 253, 252, 0])), true);
+    assert.equal(isMostlyWhite(new Uint8Array([255, 255, 255, 255, 254, 253, 252, 0])), true);
   });
 
-  it('keeps tiles with any non-white pixel', () => {
-    assert.equal(isAllWhite(new Uint8Array([255, 255, 255, 255, 255, 255, 40, 255])), false);
-    assert.equal(isAllWhite(new Uint8Array([255, 255, 255, 255, 20, 90, 60, 255])), false);
+  it('allows a stray line or text on a blank tile', () => {
+    const tile = pixels(99, [255, 255, 255], [20, 20, 20, 255]); // 1 dark pixel in 100
+    assert.equal(isMostlyWhite(tile), true);
+  });
+
+  it('keeps tiles with real content, however pale', () => {
+    assert.equal(isMostlyWhite(pixels(100, [20, 90, 60])), false); // dark ocean or forest
+    assert.equal(isMostlyWhite(pixels(5, [20, 90, 60], [...pixels(95, [255, 255, 255])])), false); // 5% content
+    assert.equal(isMostlyWhite(pixels(100, [225, 220, 210])), false); // salt flat
+    assert.equal(isMostlyWhite(new Uint8Array([])), false);
   });
 
   it('only inspects small responses', () => {
