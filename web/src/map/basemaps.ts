@@ -101,10 +101,11 @@ async function aerial(vector?: StyleSpecification): Promise<StyleSpecification> 
         id: 'basemap-low',
         type: 'raster',
         source: 'basemap-low',
-        // The service's z8 imagery is about four times as saturated as its US photos
-        // (saturation ~0.5 against ~0.12) and flatter; pull it toward them so the
-        // US border reads as a change of detail, not of color.
-        paint: { 'raster-saturation': -0.6, 'raster-contrast': 0.2, 'raster-brightness-min': 0.08 },
+        // The service's z8 imagery differs from its US photos at both borders: 2 to 5
+        // times as saturated (0.44 to 0.61 against 0.13 to 0.32) and 16 to 18 points
+        // darker in luminance. Lift and desaturate it so the border reads as a change
+        // of detail, not of tone. No contrast boost: it darkens the dark Canadian side.
+        paint: { 'raster-saturation': -0.6, 'raster-brightness-min': 0.1 },
       },
       { id: 'basemap', type: 'raster', source: 'basemap' },
       oceanMask(waterSource ?? 'ocean'),
