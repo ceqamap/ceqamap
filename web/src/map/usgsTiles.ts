@@ -50,7 +50,7 @@ export const WHITE_FADE_FROM = 235;
 /**
  * A tile is cut when pure white that touches its edge makes up at least this
  * share of it. Checked on about 1,000 real tiles: none inside the US had any,
- * including 17 cities from z11 to z16 and 11 tiles over 100 KB; the only ones that
+ * including 17 cities from z11 to z16 and 11 tiles over 40 KB; the only ones that
  * did lie on the Mexican border or the coast, and their strips are 1,000 pixels
  * or more. Isolated white (roofs, snow) is at most a few pixels and never reaches
  * a tile edge.
