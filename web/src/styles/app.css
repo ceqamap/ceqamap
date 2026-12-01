@@ -975,6 +975,13 @@ a {
 }
 .maplibregl-ctrl-bottom-right {
   margin: 0 var(--gutter) var(--gutter) 0;
+  /* Moves with the drawer, like .controls: otherwise the open drawer covers
+     the credits' info button in the bottom-right corner. */
+  transition: transform var(--drawer-out);
+}
+.drawer-open .maplibregl-ctrl-bottom-right {
+  transform: translateX(calc(-1 * (var(--drawer-width) + var(--gutter))));
+  transition: transform var(--drawer-in);
 }
 /* Desktop: credits in the bottom-right corner.
    Attribution as a pill like the map layer button: 38px tall with its border,
@@ -1224,7 +1231,8 @@ a {
     overflow-y: auto; /* short phones: the key scrolls inside the sheet */
     overscroll-behavior: contain;
   }
-  .drawer-open .controls {
+  .drawer-open .controls,
+  .drawer-open .maplibregl-ctrl-bottom-right {
     transform: none; /* the drawer is a bottom sheet here */
   }
   /* Drawer becomes a bottom sheet. */
