@@ -75,9 +75,8 @@ async function aerial(vector?: StyleSpecification): Promise<StyleSpecification> 
     usgs('USGSImageryOnly', 16)(),
     import('./paperify.ts'),
   ]);
-  const waterSource = vector?.layers.find(
-    (l) => 'source-layer' in l && l['source-layer'] === 'water' && 'source' in l,
-  )?.source;
+  const waterLayer = vector?.layers.find((l) => 'source-layer' in l && l['source-layer'] === 'water');
+  const waterSource = waterLayer && 'source' in waterLayer ? waterLayer.source : undefined;
   const sources = waterSource
     ? imagery.sources
     : {
