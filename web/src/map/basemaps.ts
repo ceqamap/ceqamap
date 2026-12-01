@@ -65,7 +65,8 @@ function usgs(service: string, maxzoom: number): () => Promise<StyleSpecificatio
 }
 
 /**
- * USGS aerial imagery, with the ocean painted over (see oceanMask). `vector` is
+ * USGS aerial imagery, with the ocean painted over (see oceanMask) and its blank
+ * out-of-coverage tiles made transparent (see usgsTiles.ts). `vector` is
  * an OpenFreeMap style that is already being loaded; its source supplies the
  * water polygons, otherwise the planet tileset is added just for the mask.
  * If those tiles fail the mask simply doesn't draw and the background shows.
@@ -77,18 +78,27 @@ async function aerial(vector?: StyleSpecification): Promise<StyleSpecification> 
   ]);
   const waterLayer = vector?.layers.find((l) => 'source-layer' in l && l['source-layer'] === 'water');
   const waterSource = waterLayer && 'source' in waterLayer ? waterLayer.source : undefined;
-  const sources = waterSource
-    ? imagery.sources
-    : {
-        ...imagery.sources,
-        ocean: { type: 'vector', url: OPENFREEMAP_PLANET, attribution: OSM_ATTRIBUTION } as const,
-      };
+  const sources: StyleSpecification['sources'] = {
+    // Soft imagery for everything the tile protocol blanks out (Mexico, Canada).
+    'basemap-low': { ...imagery.sources.basemap, maxzoom: 8 } as StyleSpecification['sources'][string],
+    // The service's own tiles, minus its blank "no imagery" ones (see usgsTiles.ts).
+    basemap: {
+      type: 'raster',
+      tiles: ['usgs://USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256,
+      maxzoom: 16,
+    },
+  };
+  if (!waterSource) {
+    sources.ocean = { type: 'vector', url: OPENFREEMAP_PLANET, attribution: OSM_ATTRIBUTION };
+  }
   return {
     ...imagery,
     sources,
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': AERIAL_OCEAN } },
-      ...imagery.layers.filter((l) => l.type !== 'background'),
+      { id: 'basemap-low', type: 'raster', source: 'basemap-low' },
+      { id: 'basemap', type: 'raster', source: 'basemap' },
       oceanMask(waterSource ?? 'ocean'),
     ],
   };
