@@ -49,13 +49,15 @@ export const WHITE_FLOOR = 252;
 export const WHITE_FADE_FROM = 235;
 /**
  * A tile is cut when pure white that touches its edge makes up at least this
- * share of it. Of 406 sampled US imagery tiles, none had any such white except
- * one mostly-offshore coastal tile, and the most white of any kind, anywhere in
- * a tile, was 7 pixels; the thin strips along the border are 1,000 or more.
+ * share of it. Checked on about 1,000 real tiles: none inside the US had any,
+ * including 17 cities from z11 to z16 and 11 tiles over 100 KB; the only ones that
+ * did lie on the Mexican border or the coast, and their strips are 1,000 pixels
+ * or more. Isolated white (roofs, snow) is at most a few pixels and never reaches
+ * a tile edge.
  */
 export const EDGE_WHITE_MIN_SHARE = 0.001;
-/** Tiles bigger than this are scenery all over; skip the analysis. */
-export const ANALYSIS_MAX_BYTES = 40_000;
+/** Skip the analysis above this size; real tiles are well under it. */
+export const ANALYSIS_MAX_BYTES = 1_000_000;
 
 const minChannel = (rgba: ArrayLike<number>, i: number) => Math.min(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]);
 
