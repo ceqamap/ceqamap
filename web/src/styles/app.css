@@ -1158,6 +1158,27 @@ a {
 .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-inner a {
   color: var(--ink-2);
 }
+/* Site links (Contact, Support CEQA Map) among the credits: underlined, like
+   the other text links; the basemap credits keep MapLibre's plain style. */
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner a.credit-link {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 2px;
+}
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner a.credit-link:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner a.credit-link:focus-visible {
+  outline: 2px solid var(--signal-ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+/* Phones: a taller tap target for the links in the credits card. */
+.attribution-slot .maplibregl-ctrl-attrib-inner a.credit-link {
+  display: inline-block;
+  padding: 6px 0;
+}
 
 /* --------------------------------------------------------------- mobile */
 
