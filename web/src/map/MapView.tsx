@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { MapMark, ProjectStatus, TilePointProperties } from '../../../packages/shared/src/index.ts';
+import { SITE_CREDITS } from '../lib/links.ts';
 import { pingProgress } from '../lib/motion.ts';
 import {
   AREA_INTERACTIVE,
@@ -209,7 +210,10 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
       // Credits: in the bottom-right corner on desktop; on phones, in the
       // controls column under the zoom buttons (see Controls). Added as usual,
       // then moved between the two as the window crosses the breakpoint.
-      map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+      map.addControl(
+        new maplibregl.AttributionControl({ compact: true, customAttribution: SITE_CREDITS }),
+        'bottom-right',
+      );
       const credits = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
       // MapLibre opens compact credits when it first makes them compact; start
       // them closed (the "i") instead. It doesn't reopen them after that.
