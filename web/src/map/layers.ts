@@ -146,11 +146,11 @@ export function arrivalRadius(
     ['linear'],
     ['zoom'],
     4,
-    at(2.4, 8),
+    at(2.4, 11),
     10,
-    at(4, 9),
+    at(4, 13),
     15,
-    at(7.2, 11),
+    at(7.2, 15),
   ] as unknown as ExpressionSpecification;
 }
 
@@ -189,11 +189,11 @@ function pointRadius(base: number, scale = 1): ExpressionSpecification {
     ['linear'],
     ['zoom'],
     4,
-    ['case', selected, r(base + 4), hovered, r(base + 2), r(base * 0.6)],
+    ['case', selected, r(base + 7), hovered, r(base + 2), r(base * 0.6)],
     10,
-    ['case', selected, r(base + 5), hovered, r(base + 3), r(base)],
+    ['case', selected, r(base + 9), hovered, r(base + 3), r(base)],
     15,
-    ['case', selected, r(base + 7), hovered, r(base + 4), r(base * 1.8)],
+    ['case', selected, r(base + 11), hovered, r(base + 4), r(base * 1.8)],
   ] as ExpressionSpecification;
 }
 
