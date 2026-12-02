@@ -162,12 +162,15 @@ export function App() {
     [meta?.arrivals],
   );
   useEffect(() => setArrivalIndex(null), [meta?.arrivals?.at]);
+  // The arrival being visited, until its details load and show whether the filters hide it (see onLoaded).
+  const visiting = useRef<string | null>(null);
   const nextArrival = useCallback(() => {
     if (mappedArrivals.length === 0) return;
     const i = arrivalIndex === null ? 0 : (arrivalIndex + 1) % mappedArrivals.length;
     const item = mappedArrivals[i];
     setArrivalIndex(i);
-    map.current?.showPlaces([{ lon: item.lon!, lat: item.lat! }]);
+    visiting.current = item.id;
+    map.current?.showPlaces([{ lon: item.lon!, lat: item.lat!, id: item.id }]);
     select(item.id);
   }, [arrivalIndex, mappedArrivals, select]);
 
@@ -180,9 +183,14 @@ export function App() {
       const area = p.location?.area;
       setLoadedArea(area ? { sch: p.sch, area: { keys: area.keys, bbox: area.bbox }, status: p.status } : null);
       // Only fly when the project was opened from a shared link, not a click.
-      if (openedFromLink.current && p.location) {
-        setFocus({ lon: p.location.lon, lat: p.location.lat, ...(area ? { bbox: area.bbox } : {}) });
-        // Make sure the linked project is actually drawn: widen the time
+      // The "N new" tour flies by itself (it is centered on the dot), but, like a link, it must
+      // show the project it lands on, whatever the filters hide.
+      const touring = visiting.current === p.sch;
+      if (touring) visiting.current = null;
+      if ((openedFromLink.current || touring) && p.location) {
+        if (openedFromLink.current)
+          setFocus({ lon: p.location.lon, lat: p.location.lat, ...(area ? { bbox: area.bbox } : {}) });
+        // Make sure the project is actually drawn: widen the time
         // window and show its stage and location if the current filters hide it.
         const { scope: s, stages: st, marks: mk, meta: m } = current.current;
         const facts = {

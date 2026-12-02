@@ -1,4 +1,9 @@
-import maplibregl, { type MapGeoJSONFeature, type Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
+import maplibregl, {
+  type ExpressionSpecification,
+  type MapGeoJSONFeature,
+  type Map as MapLibreMap,
+  type StyleSpecification,
+} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
@@ -103,8 +108,12 @@ export interface MapViewHandle {
   zoomIn(): void;
   zoomOut(): void;
   resetView(): void;
-  /** Frame these positions (e.g. the latest arrivals). */
-  showPlaces(places: { lon: number; lat: number }[]): void;
+  /**
+   * Frame these positions (e.g. the latest arrivals). With one place and its project id, end centered on the
+   * project's drawn dot: projects known only to an area are drawn in a spiral around the area's anchor, which
+   * is the position we are given.
+   */
+  showPlaces(places: { lon: number; lat: number; id?: string }[]): void;
 }
 
 const BLANK_STYLE: StyleSpecification = {
@@ -161,8 +170,10 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
       if (!map || places.length === 0) return;
       const duration = prefersReducedMotion() ? 0 : 1200;
       if (places.length === 1) {
+        const { lon, lat, id } = places[0];
+        if (id) centerOnDot(map, id, duration);
         // Past the cluster zoom (cluster-maxzoom is 12), or the dot hides inside a cluster badge.
-        map.flyTo({ center: [places[0].lon, places[0].lat], zoom: Math.max(map.getZoom(), LINK_ZOOM), duration });
+        map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), LINK_ZOOM), duration });
         return;
       }
       const bounds = new maplibregl.LngLatBounds();
@@ -525,6 +536,60 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
 
   return <div ref={container} className="map" role="region" aria-label="Map of CEQA projects" />;
 });
+
+/** Where a project's dot is drawn, once the tiles holding it are loaded. */
+function dotPosition(map: MapLibreMap, id: string): [number, number] | null {
+  for (const [source, sourceLayer] of [
+    [AREA_SOURCE, AREA_SOURCE_LAYER],
+    [SOURCE_ID, SOURCE_LAYER],
+  ]) {
+    if (!map.getSource(source)) continue;
+    const found = map.querySourceFeatures(source, {
+      sourceLayer,
+      filter: [
+        'all',
+        ['!', ['has', 'point_count']],
+        ['==', ['to-string', ['get', 'id']], id],
+      ] as unknown as ExpressionSpecification,
+    });
+    for (const f of found) if (f.geometry.type === 'Point') return f.geometry.coordinates as [number, number];
+  }
+  return null;
+}
+
+/**
+ * After the camera that was just started comes to rest, nudge it onto the project's dot if that is somewhere
+ * other than the center (see MapViewHandle.showPlaces). Gives up if the visitor takes over the map or the
+ * dot's tile never shows up.
+ */
+function centerOnDot(map: MapLibreMap, id: string, flightMs: number) {
+  let done = false;
+  const finish = () => {
+    done = true;
+    map.off('movestart', onUser);
+    map.off('moveend', attempt);
+    map.off('idle', attempt);
+    clearTimeout(giveUp);
+  };
+  const onUser = (e: { originalEvent?: unknown }) => {
+    if (e.originalEvent) finish();
+  };
+  const attempt = () => {
+    if (done || map.isMoving()) return;
+    const at = dotPosition(map, id);
+    if (!at) return; // tile still loading: 'idle' fires again when it has
+    finish();
+    const from = map.project(map.getCenter());
+    const to = map.project(at);
+    if (Math.hypot(from.x - to.x, from.y - to.y) > 6) {
+      map.easeTo({ center: at, duration: flightMs === 0 ? 0 : 500 });
+    }
+  };
+  const giveUp = setTimeout(finish, flightMs + 8000);
+  map.on('movestart', onUser);
+  map.on('moveend', attempt);
+  map.on('idle', attempt);
+}
 
 /** Set state on a project in whichever source holds it. */
 function setFeature(map: MapLibreMap, id: string, state: Record<string, boolean>) {
