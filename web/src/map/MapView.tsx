@@ -65,7 +65,7 @@ export type HoverInfo =
       several: boolean;
     };
 
-/** Zoom for a project opened from a link: streets are labeled and clusters have split (cluster-maxzoom is 12). */
+/** Zoom for a project opened from a link or the "N new" tour: past the cluster split (cluster-maxzoom is 12). */
 const LINK_ZOOM = 15;
 
 /** A selected project known only to an area: outline these, in this color. */
@@ -161,7 +161,8 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
       if (!map || places.length === 0) return;
       const duration = prefersReducedMotion() ? 0 : 1200;
       if (places.length === 1) {
-        map.flyTo({ center: [places[0].lon, places[0].lat], zoom: Math.max(map.getZoom(), 12), duration });
+        // Past the cluster zoom (cluster-maxzoom is 12), or the dot hides inside a cluster badge.
+        map.flyTo({ center: [places[0].lon, places[0].lat], zoom: Math.max(map.getZoom(), LINK_ZOOM), duration });
         return;
       }
       const bounds = new maplibregl.LngLatBounds();
