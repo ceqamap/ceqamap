@@ -67,7 +67,12 @@ const selected: ExpressionSpecification = ['boolean', ['feature-state', 'selecte
 const hovered: ExpressionSpecification = ['boolean', ['feature-state', 'hover'], false];
 
 const showsApprox = (marks: readonly MapMark[]) => marks.includes('approx');
-const NONE: ExpressionSpecification = ['==', 1, 0];
+/**
+ * Matches nothing. Not ['==', 1, 0]: a comparison of two plain values is read as an old-style filter
+ * (property name, value), which MapLibre rejects and, for an existing layer, silently leaves the previous
+ * filter in place, so hiding "Approximate location" kept the area dots and badges on the map.
+ */
+const NONE = ['==', ['literal', 1], 0] as unknown as ExpressionSpecification;
 
 function statusColor(mode: 'light' | 'dark'): ExpressionSpecification {
   const pairs = STATUSES.flatMap((s) => [s.id, s[mode]]);
