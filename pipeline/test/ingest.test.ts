@@ -46,10 +46,27 @@ describe('CeqanetClient', () => {
     assert.equal(calls.length, 3);
   });
 
-  it('backs off and retries when CEQAnet throttles with 403', async () => {
+  it('stops at the first 403 and reports the page title and reference', async () => {
+    const page = '<title>Security check</title><p>Reference: <code>a64bc6fea9a72779</code></p>';
+    const waits: number[] = [];
+    const { impl, calls } = fakeFetch([() => new Response(page, { status: 403 }), () => new Response(body(csv))]);
+    const c = new CeqanetClient({
+      contact: 'x',
+      fetchImpl: impl,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+      minIntervalMs: 0,
+    });
+    await assert.rejects(c.fetchRange('2026-11-01', '2026-11-18'), /Security check.*a64bc6fea9a72779.*Not retrying/);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(waits, []);
+  });
+
+  it('backs off and retries on 429', async () => {
     const waits: number[] = [];
     const { impl, calls } = fakeFetch([
-      () => new Response('Forbidden', { status: 403 }),
+      () => new Response('slow down', { status: 429 }),
       () => new Response(body(csv)),
     ]);
     const c = new CeqanetClient({

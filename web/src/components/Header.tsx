@@ -57,7 +57,7 @@ export function Header({ meta, status, scope, stages, marks, onScope, arrivalInd
             <span className="live-dot" ref={syncPing} aria-hidden="true" />
             <span className="live-text">
               <span className="live-line">
-                Updated {timeAgo(meta.builtAt)}
+                Updated {timeAgo(meta.fetchedAt ?? meta.builtAt)}
                 {arrivals && mapped > 0 && (
                   <>
                     {' · '}

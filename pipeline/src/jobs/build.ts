@@ -38,6 +38,7 @@ import {
   type PlacementArea,
   resolveLocation,
 } from '../lib/location.ts';
+import { loadLastIngest } from '../lib/freshness.ts';
 import { log } from '../lib/log.ts';
 import { lineRequest, type LineRequest } from '../lib/namedLines.ts';
 import { attachPageInfo, loadPages } from '../lib/pages.ts';
@@ -75,6 +76,7 @@ const pageStats = attachPageInfo(groupBySch(docs).values(), await loadPages(stor
 log.info('Page location info', pageStats);
 
 const builtAt = new Date().toISOString();
+const fetchedAt = await loadLastIngest(storage);
 const today = todayInCalifornia();
 // Cross streets: for projects without usable agency coordinates, find where
 // their listed streets meet. Census road files are cached in $TIGER_DIR.
@@ -217,6 +219,7 @@ const buildId = builtAt.replace(/[-:TZ.]/g, '').slice(0, 14);
 const meta: PublishedMeta = {
   buildId,
   builtAt,
+  ...(fetchedAt ? { fetchedAt } : {}),
   tiles: '', // filled in by publish
   latestReceived: result.latestReceived,
   counts: result.counts,

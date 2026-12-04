@@ -287,6 +287,8 @@ export interface PublishedMeta {
   /** Git branch the data was built from (preview data only checks this). */
   ref?: string;
   builtAt: string;
+  /** When CEQAnet was last read successfully; older than builtAt if a build ran from stored data. */
+  fetchedAt?: string;
   /** Path (relative to the data origin) of the current tileset. */
   tiles: string;
   /** Latest `Received` date seen in CEQAnet. */
