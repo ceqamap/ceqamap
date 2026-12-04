@@ -38,6 +38,29 @@ export interface RangeResult extends ParsedCsv {
  */
 const SUSPECT_CAP_ROWS = 5000;
 
+/**
+ * CEQAnet refused the request (HTTP 403). Since 2026-12-03 the CSV export can
+ * answer with a "security check" page meant to stop automated traffic. Asking
+ * again doesn't help and adds to that traffic, so we stop at the first one.
+ * The fix is permission from the State Clearinghouse, not a disguise.
+ */
+export class CeqanetRefusedError extends Error {
+  readonly pageTitle: string;
+  readonly reference: string;
+
+  constructor(body: string) {
+    const pageTitle = /<title>([^<]*)<\/title>/i.exec(body)?.[1].trim() ?? '';
+    const reference = /Reference:(?:\s|<[^>]*>)*([0-9a-f]{8,})/i.exec(body)?.[1] ?? '';
+    super(
+      `HTTP 403: CEQAnet refused the request${pageTitle ? ` ("${pageTitle}")` : ''}` +
+        `${reference ? `, reference ${reference}` : ''}. Not retrying.`,
+    );
+    this.name = 'CeqanetRefusedError';
+    this.pageTitle = pageTitle;
+    this.reference = reference;
+  }
+}
+
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class CeqanetClient {
@@ -94,15 +117,15 @@ export class CeqanetClient {
           },
           signal: AbortSignal.timeout(120_000),
         });
-        // CEQAnet answers 403 (not 429) when it decides we are going too fast;
-        // observed from GitHub Actions on 2026-11-19 after ~10 requests in 30 s.
-        if (res.status === 403 || res.status === 429) throw new Error(`HTTP ${res.status}`, { cause: 'throttled' });
+        if (res.status === 403) throw new CeqanetRefusedError(await res.text().catch(() => ''));
+        if (res.status === 429) throw new Error(`HTTP ${res.status}`, { cause: 'throttled' });
         if (res.status >= 500) throw new Error(`HTTP ${res.status}`);
         if (!res.ok) throw new Error(`HTTP ${res.status} (not retrying)`, { cause: 'fatal' });
         const raw = decodeCeqaCsv(await res.arrayBuffer());
         const parsed = parseCeqaCsv(raw); // throws CsvSchemaError on empty / changed schema
         return { start, end, raw, ...parsed };
       } catch (err) {
+        if (err instanceof CeqanetRefusedError) throw err;
         lastError = err;
         if (err instanceof Error && err.cause === 'fatal') break;
         // A changed schema will not fix itself; only retry empties.

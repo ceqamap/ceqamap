@@ -15,6 +15,7 @@ import { nextArrivals, saveArrivals } from '../lib/arrivals.ts';
 import type { CeqaDocument } from '../lib/document.ts';
 import { addDays, CeqanetClient, monthBounds, monthsBetween, todayInCalifornia } from '../lib/ceqanet.ts';
 import { normalizeRecord } from '../lib/document.ts';
+import { saveLastIngest } from '../lib/freshness.ts';
 import { log } from '../lib/log.ts';
 import { mergeWindow, readPartition, writePartition } from '../lib/partitions.ts';
 import { storageFromEnv } from '../lib/storage.ts';
@@ -60,6 +61,8 @@ if (arrivals) {
   await saveArrivals(storage, arrivals);
   log.info('Saved arrivals', { documents: arrivals.docs.length, skipped: arrivals.skipped ?? 0 });
 }
+
+await saveLastIngest(storage, runAt);
 
 if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${anyChanged}\n`);
 log.info('Ingest finished', { changed: anyChanged });
