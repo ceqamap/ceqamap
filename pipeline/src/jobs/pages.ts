@@ -3,8 +3,7 @@
  *
  * Covers projects with a filing in the past 12 months that the CSV can't place
  * exactly, newest filings first: pages never fetched, or fetched before the
- * project's latest filing. One page every 8 s (CEQAnet answers 403 when
- * requests come faster), for at most --minutes, saving progress as it goes.
+ * project's latest filing. One page every 8 s; the run ends at the first 403, for at most --minutes, saving progress as it goes.
  * The first pass over ~11,000 projects takes about a day of hourly runs; after
  * that each run only picks up new filings.
  */
@@ -79,7 +78,12 @@ for (const { sch, latest } of todo) {
       headers: { 'User-Agent': `ceqamap/1.0 (+https://ceqamap.org; ${contact})`, Accept: 'text/html' },
       signal: AbortSignal.timeout(60_000),
     });
-    if (res.status === 403 || res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
+    if (res.status === 403) {
+      // Refused, not merely throttled (see CeqanetRefusedError): end the run.
+      log.warn('CEQAnet refused a page request; stopping', { sch });
+      break;
+    }
+    if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
     if (res.ok) html = await res.text();
     else log.warn('Page not available', { sch, status: res.status });
   } catch (err) {

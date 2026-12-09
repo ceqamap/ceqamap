@@ -77,18 +77,33 @@ jobs:
       - name: Ingest recent documents
         id: ingest
         if: inputs.mode != 'backfill' && inputs.target != 'preview'
+        # A failure here must not block the daily rebuild from stored data.
+        # The last step still fails the run.
+        continue-on-error: true
         run: pnpm --filter @ceqa-atlas/pipeline ingest
 
       - name: Decide whether to rebuild
         id: decide
+        env:
+          DATA_URL: ${{ vars.DATA_URL }}
         run: |
-          # Rebuild if documents changed, on a manual force or backfill, or on the
-          # first scheduled run of the day (00:17 UTC) so statuses roll over.
+          # Rebuild if documents changed, on a manual force or backfill, or when
+          # the published data is 20+ hours old, so statuses roll over daily even
+          # without new documents or while CEQAnet is unreachable. (GitHub runs
+          # this schedule late and only a few times a day, so a fixed hour of day
+          # can't be relied on.)
+          built=$(curl -fsS --max-time 20 "$DATA_URL/meta.json" 2>/dev/null \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).builtAt||"")}catch{}})' || true)
+          age_h=999
+          if [ -n "$built" ]; then
+            age_h=$(( ( $(date -u +%s) - $(date -u -d "$built" +%s) ) / 3600 ))
+          fi
+          echo "Published data built at ${built:-unknown} (${age_h} h ago)"
           if [ "${{ steps.ingest.outputs.changed }}" = "true" ] \
              || [ "${{ inputs.force_build }}" = "true" ] \
              || [ "${{ inputs.mode }}" = "backfill" ] \
              || [ "${{ inputs.target }}" = "preview" ] \
-             || [ "$(date -u +%H)" = "00" ]; then
+             || [ "$age_h" -ge 20 ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           else
             echo "build=false" >> "$GITHUB_OUTPUT"
@@ -160,6 +175,12 @@ jobs:
         run: pnpm --filter @ceqa-atlas/pipeline publish-data
         env:
           PUBLISH_PREFIX: ${{ inputs.target == 'preview' && 'preview-data' || 'data' }}
+
+      - name: Report a failed ingest
+        if: steps.ingest.outcome == 'failure'
+        run: |
+          echo "::error::Reading CEQAnet failed (see 'Ingest recent documents'). Any rebuild above used stored data."
+          exit 1
 
   # If the refresh fails, GitHub emails the repository's watchers. This job
   # additionally opens an issue so failures are visible on the repo itself.

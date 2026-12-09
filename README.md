@@ -111,5 +111,9 @@ the new data to production.
 
 - A failing scheduled refresh opens a GitHub issue labeled `data-refresh`. The site keeps serving the last good
   build, so visitors are not affected; the map just stops getting newer.
+- If CEQAnet can't be read, the run still rebuilds from stored data once the published build is 20+ hours old, then
+  reports failure. The header's "Updated" time stays at the last successful read.
+- A 403 from CEQAnet means it refused us: the job stops at the first one. Ask the State Clearinghouse for access
+  (state.clearinghouse@lci.ca.gov); don't work around the refusal.
 - If CEQAnet changes its CSV columns, ingestion stops with a message naming the missing columns, rather than
   publishing wrong data.
