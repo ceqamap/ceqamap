@@ -126,7 +126,7 @@ async function shadedRelief(): Promise<StyleSpecification> {
       openmaptiles: { type: 'vector', url: OPENFREEMAP_PLANET, attribution: OSM_ATTRIBUTION },
     },
     layers: [
-      ...relief.layers.map((l) => (l.type === 'raster' ? { ...l, paint: { 'raster-contrast': RELIEF.contrast } } : l)),
+      ...relief.layers.map((l) => (l.type === 'raster' ? { ...l, paint: RELIEF.raster } : l)),
       ...reliefTint('openmaptiles'),
     ],
   };

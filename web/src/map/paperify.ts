@@ -190,8 +190,11 @@ export const RELIEF = {
   land: '#8fb070',
   landOpacity: 0.2,
   water: '#bcd7e6',
-  /** Raster contrast added to the gray tiles, to make up for the wash. */
-  contrast: 0.25,
+  /**
+   * Deeper shading, to make up for the wash. Contrast alone bleaches the gentle
+   * slopes to white; lowering the brightness ceiling with it keeps them.
+   */
+  raster: { 'raster-contrast': 0.3, 'raster-brightness-max': 0.86 },
   highway: '#ffffff',
   boundary: '#77736a',
   label: '#3b3a38',
@@ -270,7 +273,11 @@ function reliefPlaces(source: string, kind: 'city' | 'town', minzoom: number, si
       'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']],
       'text-font': ['Noto Sans Regular'],
       'text-size': size,
-      'text-padding': 8,
+      // Project counts claim their space first; try each side of the city for room.
+      'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+      'text-radial-offset': 1.2,
+      'text-justify': 'auto',
+      'text-padding': 1,
       'symbol-sort-key': ['get', 'rank'],
     },
     paint: { 'text-color': RELIEF.label, 'text-halo-color': RELIEF.halo, 'text-halo-width': 1.4 },
