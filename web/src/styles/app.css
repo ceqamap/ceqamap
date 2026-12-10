@@ -167,6 +167,10 @@ a {
   max-width: calc(100vw - var(--gutter) * 2 - 64px);
 }
 
+.header .header-toggle {
+  display: none; /* phones only; outranks .map-button's display */
+}
+
 .wordmark {
   margin: 0;
   font-family: var(--serif);
@@ -1214,10 +1218,60 @@ a {
     display: none;
   }
   .header {
-    right: calc(var(--gutter) * 2 + 40px);
-    width: auto;
+    width: calc(100% - var(--gutter) * 3 - 40px);
     max-width: none;
     padding: 12px 14px 10px;
+    transition:
+      width 320ms var(--ease),
+      padding 320ms var(--ease),
+      border-radius 320ms var(--ease);
+  }
+  /* Minimized: a round "+" button as big as the layer button across from it. */
+  .header.minimized {
+    width: 42px;
+    min-height: 42px;
+    padding: 0;
+    border-color: var(--line-strong);
+    border-radius: 21px;
+  }
+  .header .header-toggle {
+    display: grid;
+    position: absolute;
+    z-index: 1;
+    top: 5px;
+    right: 4px;
+  }
+  .header.minimized .header-toggle {
+    top: 2px;
+    right: 2px;
+  }
+  .header-body {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows 320ms var(--ease),
+      opacity 240ms ease 80ms,
+      visibility 0s;
+  }
+  .header.minimized .header-body {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      grid-template-rows 320ms var(--ease),
+      opacity 160ms ease,
+      visibility 0s linear 320ms;
+  }
+  /* Clips at the card's edges, not the text's, so the live dot's ping isn't cut. */
+  .header-clip {
+    min-height: 0;
+    margin: 0 -14px;
+    padding: 0 14px;
+    overflow: hidden;
+  }
+  /* Fixed width, so the text doesn't rewrap while the card shrinks. */
+  .header-clip > * {
+    width: calc(100vw - var(--gutter) * 3 - 70px);
   }
   .wordmark {
     font-size: 22px;
