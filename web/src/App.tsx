@@ -50,6 +50,8 @@ export function App() {
   const [meta, setMeta] = useState<PublishedMeta | null>(null);
   const [dataStatus, setDataStatus] = useState<DataStatusError | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
+  // A closed message stays closed: failing tiles report the same one again and again.
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const [basemapId, setBasemapId] = useState<BasemapId>(() => basemapById(readParam('b')).id);
   const [selected, setSelected] = useState<string | null>(() => readParam('p'));
   const [scope, setScope] = useState<TimeScope>(() => readScope(new URLSearchParams(location.search)));
@@ -221,6 +223,7 @@ export function App() {
 
   const changeBasemap = useCallback((id: BasemapId) => {
     setMapError(null);
+    setDismissed(null);
     setBasemapId(id);
     writeParam('b', id === 'paper' ? null : id, false);
   }, []);
@@ -290,10 +293,20 @@ export function App() {
         onMarks={(m) => changeFilters(scope, stages, m)}
       />
       <HoverCard info={hover} mode={basemap.mode} arrivals={meta?.arrivals} />
-      {mapError && (
-        <p className="toast card" role="status">
-          {mapError}
-        </p>
+      {mapError && mapError !== dismissed && (
+        <div className="toast card">
+          <span role="status">{mapError}</span>
+          <button
+            type="button"
+            className="map-button"
+            aria-label="Dismiss message"
+            onClick={() => setDismissed(mapError)}
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </button>
+        </div>
       )}
       <Drawer sch={selected} mode="light" onClose={close} onLoaded={onLoaded} />
     </div>

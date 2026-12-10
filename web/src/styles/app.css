@@ -1298,15 +1298,47 @@ a {
 
 /* ---------------------------------------------------------------- toast */
 
+/* On the same baseline as the map key and the credits' info button, and as tall
+   as the collapsed key (36px button + 2px inset + border). Centered, between
+   the key's column and a matching space on the right. */
 .toast {
   position: absolute;
   z-index: 4;
-  left: 50%;
-  bottom: calc(var(--gutter) + 24px);
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 10px 16px;
-  border-radius: var(--radius-pill);
+  left: calc(var(--panel-width) + var(--gutter) * 2);
+  right: calc(var(--panel-width) + var(--gutter) * 2);
+  bottom: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 42px;
+  margin: 0 auto;
+  padding: 2px 2px 2px 16px;
+  border-radius: 21px;
   font-size: 13.5px;
-  white-space: nowrap;
+  line-height: 1.4;
+}
+/* Stays clear of the open drawer, so its close button can be reached. */
+.drawer-open .toast {
+  right: calc(var(--drawer-width) + var(--gutter) * 3 + 38px);
+}
+/* Narrower windows: only the info button (38px) needs room on the right. */
+@media (max-width: 1099px) {
+  .toast {
+    right: calc(var(--gutter) * 2 + 38px);
+  }
+  /* Too little room beside the key with a project open: cover it until dismissed. */
+  .drawer-open .toast {
+    left: var(--gutter);
+    right: calc(var(--drawer-width) + var(--gutter) * 2);
+  }
+}
+/* Phones: the key spans the bottom, so the message sits just above it. */
+@media (max-width: 719px) {
+  .toast,
+  .drawer-open .toast {
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(var(--gutter) + 24px + 42px + 10px);
+  }
 }
