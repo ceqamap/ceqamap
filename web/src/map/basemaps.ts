@@ -32,9 +32,10 @@ export interface Basemap {
   style: () => Promise<StyleSpecification | string>;
 }
 
-/** Fonts for our labels (cluster counts). Served by OpenFreeMap. */
-export const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
-export const LABEL_FONT = ['Noto Sans Bold'];
+/** Map label glyphs (Geist), served with the site from web/public/fonts. */
+export const GLYPHS = `${globalThis.location?.origin ?? ''}/fonts/{fontstack}/{range}.pbf`;
+/** Font for our own labels (cluster counts). */
+export const LABEL_FONT = ['Geist SemiBold'];
 
 const OPENFREEMAP_PLANET = 'https://tiles.openfreemap.org/planet';
 const OSM_ATTRIBUTION =
@@ -139,7 +140,7 @@ async function imageryWithLabels(): Promise<StyleSpecification> {
   const { labelOverlay } = await import('./paperify.ts');
   return {
     ...imagery,
-    glyphs: vector.glyphs ?? GLYPHS,
+    glyphs: GLYPHS,
     sprite: vector.sprite,
     sources: { ...imagery.sources, ...vector.sources },
     layers: [...imagery.layers, ...labelOverlay(vector)],
@@ -153,9 +154,9 @@ async function openFreeMap(name: string, recolor?: 'paper' | 'night'): Promise<S
   for (const src of Object.values(style.sources)) {
     if ('attribution' in src || src.type === 'vector') (src as { attribution?: string }).attribution = OSM_ATTRIBUTION;
   }
-  if (!recolor) return style;
-  const { paperify } = await import('./paperify.ts');
-  return paperify(style, recolor);
+  const { geistLabels, paperify } = await import('./paperify.ts');
+  const labelled = { ...geistLabels(style), glyphs: GLYPHS };
+  return recolor ? paperify(labelled, recolor) : labelled;
 }
 
 export const BASEMAPS: readonly Basemap[] = [

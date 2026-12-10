@@ -84,6 +84,20 @@ export function roleFor(layer: Pick<LayerSpecification, 'id' | 'type'> & { 'sour
   return null;
 }
 
+/**
+ * Set an OpenFreeMap style's labels in Geist: bold stays heavier (SemiBold),
+ * everything else, italics included, is Regular. Our glyph folder has only
+ * those two, so every label layer must name one of them.
+ */
+export function geistLabels(style: StyleSpecification): StyleSpecification {
+  const layers = style.layers.map((l): LayerSpecification => {
+    if (l.type !== 'symbol' || !l.layout?.['text-field']) return l;
+    const bold = JSON.stringify(l.layout['text-font'] ?? '').includes('Bold');
+    return { ...l, layout: { ...l.layout, 'text-font': [bold ? 'Geist SemiBold' : 'Geist Regular'] } };
+  });
+  return { ...style, layers };
+}
+
 export function paperify(style: StyleSpecification, palette: 'paper' | 'night'): StyleSpecification {
   const p = PALETTES[palette];
   const layers = style.layers.map((layer): LayerSpecification => {
@@ -271,7 +285,7 @@ function reliefPlaces(source: string, kind: 'city' | 'town', minzoom: number, si
     filter: ['==', ['get', 'class'], kind],
     layout: {
       'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']],
-      'text-font': ['Noto Sans Regular'],
+      'text-font': ['Geist Regular'],
       'text-size': size,
       // Project counts claim their space first; try each side of the city for room.
       'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
