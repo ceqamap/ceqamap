@@ -113,6 +113,19 @@ async function aerial(vector?: StyleSpecification): Promise<StyleSpecification> 
   };
 }
 
+/** USGS shaded relief with green land and blue water (see reliefTint). */
+async function shadedRelief(): Promise<StyleSpecification> {
+  const [relief, { reliefTint }] = await Promise.all([usgs('USGSShadedReliefOnly', 13)(), import('./paperify.ts')]);
+  return {
+    ...relief,
+    sources: {
+      ...relief.sources,
+      water: { type: 'vector', url: OPENFREEMAP_PLANET, attribution: OSM_ATTRIBUTION },
+    },
+    layers: [...relief.layers, ...reliefTint('water')],
+  };
+}
+
 /** USGS aerial imagery with OpenStreetMap labels drawn on top. */
 async function imageryWithLabels(): Promise<StyleSpecification> {
   const vector = await openFreeMap('positron');
@@ -174,7 +187,7 @@ export const BASEMAPS: readonly Basemap[] = [
     fallback: 'imagery',
     style: imageryWithLabels,
   },
-  { id: 'relief', label: 'Shaded relief', mode: 'light', swatch: '#cfcac0', style: usgs('USGSShadedReliefOnly', 13) },
+  { id: 'relief', label: 'Shaded relief', mode: 'light', swatch: '#ccd6c0', style: shadedRelief },
 ];
 
 export const DEFAULT_BASEMAP: BasemapId = 'paper';

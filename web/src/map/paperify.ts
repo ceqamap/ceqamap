@@ -185,6 +185,42 @@ export function oceanMask(source: string): LayerSpecification {
   } as LayerSpecification;
 }
 
+/** Tints for the shaded relief basemap, whose USGS tiles are plain gray. */
+export const RELIEF = { land: '#8fb070', landOpacity: 0.2, water: '#bcd7e6' };
+
+/**
+ * Layers drawn over the gray relief: a light green wash, then water from
+ * OpenMapTiles on top, so lakes, bays and the ocean are flat blue. Dry lakes and
+ * seasonal streams (`intermittent`), common in California's deserts, stay land.
+ * If the water tiles fail, the relief and wash still draw.
+ */
+export function reliefTint(source: string): LayerSpecification[] {
+  const lasting = ['!=', ['get', 'intermittent'], 1];
+  return [
+    {
+      id: 'relief-land',
+      type: 'background',
+      paint: { 'background-color': RELIEF.land, 'background-opacity': RELIEF.landOpacity },
+    },
+    {
+      id: 'relief-water',
+      type: 'fill',
+      source,
+      'source-layer': 'water',
+      filter: lasting,
+      paint: { 'fill-color': RELIEF.water },
+    },
+    {
+      id: 'relief-rivers',
+      type: 'line',
+      source,
+      'source-layer': 'waterway',
+      filter: ['all', ['==', ['get', 'class'], 'river'], lasting],
+      paint: { 'line-color': RELIEF.water, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 2.5] },
+    },
+  ] as LayerSpecification[];
+}
+
 /**
  * Turn an OpenMapTiles style into a transparent overlay for aerial imagery:
  * place names, major roads, and boundaries only, in white with a dark halo.
