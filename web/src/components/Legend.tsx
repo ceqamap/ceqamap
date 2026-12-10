@@ -55,7 +55,7 @@ const LOCATIONS: { id: MapMark; dot: string; label: string; title: string }[] = 
 const tap = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click';
 
 /**
- * Key to the map, and its filters, behind a button at bottom right: click a stage or a location to hide or
+ * Key to the map, and its filters (on phones, behind a button at bottom right): click a stage or a location to hide or
  * show it, Alt/Option-click to show only that one. Counts follow the time
  * window, and each list counts within what the other list shows.
  *
@@ -64,7 +64,8 @@ const tap = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click';
  * under the pointer as rows are toggled.
  */
 export function Legend({ meta, mode, scope, stages, marks, canFilterMarks, onStages, onMarks }: Props) {
-  const [open, setOpen] = useState(false);
+  // Desktop: open from the start when the window is tall enough. Phones: closed.
+  const [open, setOpen] = useState(() => window.innerWidth >= 720 && window.innerHeight >= 680);
   const counts = meta ? scopeCounts(meta, scope, stages, marks) : null;
   const stagesFiltered = !allStagesShown(stages);
   const marksFiltered = !allMarksShown(marks);
@@ -81,22 +82,14 @@ export function Legend({ meta, mode, scope, stages, marks, canFilterMarks, onSta
           className="map-button"
           aria-expanded={open}
           aria-controls="legend-body"
-          aria-label={open ? 'Close the filters' : 'Filters and map key'}
+          aria-label={open ? 'Collapse the map key' : 'Expand the map key'}
           onClick={() => setOpen((o) => !o)}
         >
-          {open ? (
-            // An "x" on phones, where the key is a full sheet; a "−" on desktop (see app.css).
-            <>
-              <span className="legend-minus" aria-hidden="true">
-                −
-              </span>
-              <span className="legend-x">
-                <CloseIcon />
-              </span>
-            </>
-          ) : (
-            <FilterIcon />
-          )}
+          {/* Desktop shows "−" and "+"; phones show an "x" and a filter icon (see app.css). */}
+          <span className="legend-wide" aria-hidden="true">
+            {open ? '−' : '+'}
+          </span>
+          <span className="legend-narrow">{open ? <CloseIcon /> : <FilterIcon />}</span>
         </button>
       </div>
       {/* Always rendered, so opening and closing can animate; inert while closed. */}

@@ -459,30 +459,17 @@ a {
 
 .legend {
   position: absolute;
-  right: var(--gutter);
+  left: var(--gutter);
   bottom: var(--gutter); /* level with the project drawer's bottom edge */
   z-index: 2;
   width: var(--panel-width);
   padding: 2px;
-  transition:
-    width 320ms var(--ease),
-    border-radius 320ms var(--ease),
-    transform var(--drawer-out);
+  transition: border-radius 320ms var(--ease);
 }
-/* Closed: a round filter button (36px + 2px inset + border). The radius is half
-   that, not 999px, so it eases smoothly to and from the card radius. */
+/* Collapsed: a pill (36px button + 2px inset + border). The radius is half that
+   height, not 999px, so it eases smoothly to and from the card radius. */
 .legend.collapsed {
-  width: 42px;
-  border-color: var(--line-strong);
   border-radius: 21px;
-}
-/* Moves with the drawer, like .controls. */
-.drawer-open .legend {
-  transform: translateX(calc(-1 * (var(--drawer-width) + var(--gutter))));
-  transition:
-    width 320ms var(--ease),
-    border-radius 320ms var(--ease),
-    transform var(--drawer-in);
 }
 /* Expand and collapse: animate the body's height (0fr <-> 1fr) and fade it. */
 .legend-reveal {
@@ -515,10 +502,7 @@ a {
   padding-left: 14px;
   white-space: nowrap;
 }
-.legend.collapsed .eyebrow {
-  display: none;
-}
-.legend-x {
+.legend-narrow {
   display: none;
 }
 .legend-head .eyebrow {
@@ -994,8 +978,7 @@ a {
   font-size: 11px;
 }
 .maplibregl-ctrl-bottom-right {
-  /* Left of the filter button (42px), centered on it. */
-  margin: 0 calc(var(--gutter) + 52px) calc(var(--gutter) + 2px) 0;
+  margin: 0 var(--gutter) var(--gutter) 0;
   /* Moves with the drawer, like .controls: otherwise the open drawer covers
      the credits' info button in the bottom-right corner. */
   transition: transform var(--drawer-out);
@@ -1004,7 +987,7 @@ a {
   transform: translateX(calc(-1 * (var(--drawer-width) + var(--gutter))));
   transition: transform var(--drawer-in);
 }
-/* Desktop: credits at bottom right, beside the filter button.
+/* Desktop: credits in the bottom-right corner.
    Attribution as a pill like the map layer button: 38px tall with its border,
    the info icon a 36px round button at its right end. Expanded, the credits
    sit inside the same pill. */
@@ -1299,27 +1282,33 @@ a {
   .legend {
     display: flex;
     flex-direction: column;
+    left: auto;
+    right: var(--gutter);
     height: 42px;
     transition:
       width 320ms var(--ease),
       height 320ms var(--ease),
       border-radius 320ms var(--ease);
   }
+  .legend.collapsed {
+    width: 42px;
+    border-color: var(--line-strong);
+  }
+  .legend.collapsed .eyebrow {
+    display: none;
+  }
   .legend.open {
     z-index: 4; /* above header (2) and controls (3); below the drawer (5) */
     width: calc(100% - var(--gutter) * 2);
     height: calc(100% - var(--gutter) * 2);
   }
-  .drawer-open .legend {
-    transform: none; /* the drawer is a bottom sheet here */
-  }
   .legend-body {
     width: calc(100vw - var(--gutter) * 2 - 6px);
   }
-  .legend-minus {
+  .legend-wide {
     display: none;
   }
-  .legend-x {
+  .legend-narrow {
     display: grid;
   }
   .legend-head {
@@ -1372,12 +1361,12 @@ a {
 
 /* ---------------------------------------------------------------- toast */
 
-/* On the same baseline as the filter and info buttons, and as tall as the
-   filter button (36px + 2px inset + border). */
+/* On the same baseline as the map key and the credits' info button, and as tall
+   as the collapsed key (36px button + 2px inset + border). Centered, between
+   the key's column and a matching space on the right. */
 .toast {
   position: absolute;
   z-index: 3; /* under the open filter sheet on phones */
-  /* Centered, clear of the open map key on the right. */
   left: calc(var(--panel-width) + var(--gutter) * 2);
   right: calc(var(--panel-width) + var(--gutter) * 2);
   bottom: var(--gutter);
@@ -1392,17 +1381,20 @@ a {
   font-size: 13.5px;
   line-height: 1.4;
 }
-/* Narrower windows: leave room for the two buttons only (42 + 10 + 38px). */
+/* Stays clear of the open drawer, so its close button can be reached. */
+.drawer-open .toast {
+  right: calc(var(--drawer-width) + var(--gutter) * 3 + 38px);
+}
+/* Narrower windows: only the info button (38px) needs room on the right. */
 @media (max-width: 1099px) {
   .toast {
-    left: var(--gutter);
-    right: calc(var(--gutter) * 2 + 90px);
+    right: calc(var(--gutter) * 2 + 38px);
   }
-}
-/* Stays clear of the open drawer and the buttons that move with it. */
-.drawer-open .toast {
-  left: var(--gutter);
-  right: calc(var(--drawer-width) + var(--gutter) * 3 + 90px);
+  /* Too little room beside the key with a project open: cover it until dismissed. */
+  .drawer-open .toast {
+    left: var(--gutter);
+    right: calc(var(--drawer-width) + var(--gutter) * 2);
+  }
 }
 /* Phones: beside the filter button, level with it. */
 @media (max-width: 719px) {
