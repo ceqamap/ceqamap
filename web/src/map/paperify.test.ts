@@ -98,3 +98,23 @@ describe('reliefTint', () => {
     );
   });
 });
+
+describe('geistLabels', () => {
+  it('keeps bold labels heavier and sets the rest in Regular', () => {
+    const symbol = (id: string, font: string) => ({
+      id,
+      type: 'symbol',
+      source: 'x',
+      layout: { 'text-field': 'a', 'text-font': [font] },
+    });
+    const style = {
+      version: 8,
+      sources: {},
+      layers: [symbol('a', 'Noto Sans Bold'), symbol('b', 'Noto Sans Italic')],
+    } as unknown as StyleSpecification;
+    assert.deepEqual(
+      geistLabels(style).layers.map((l) => (l as unknown as Layer).layout?.['text-font']),
+      [['Geist SemiBold'], ['Geist Regular']],
+    );
+  });
+});
