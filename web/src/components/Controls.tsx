@@ -4,12 +4,9 @@ import { BASEMAPS, type BasemapId } from '../map/basemaps.ts';
 interface Props {
   basemap: BasemapId;
   onBasemap: (id: BasemapId) => void;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onReset: () => void;
 }
 
-export function Controls({ basemap, onBasemap, onZoomIn, onZoomOut, onReset }: Props) {
+export function Controls({ basemap, onBasemap }: Props) {
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -59,17 +56,6 @@ export function Controls({ basemap, onBasemap, onZoomIn, onZoomOut, onReset }: P
           </div>
         </div>
       </div>
-      <div className="zoom-group card">
-        <button className="map-button" aria-label="Zoom in" onClick={onZoomIn}>
-          +
-        </button>
-        <button className="map-button" aria-label="Zoom out" onClick={onZoomOut}>
-          −
-        </button>
-        <button className="map-button" aria-label="Show all of California" onClick={onReset}>
-          <ResetIcon />
-        </button>
-      </div>
       {/* MapLibre's attribution control is moved in here once the map exists (MapView). */}
       <div id="map-attribution" className="attribution-slot" />
     </div>
@@ -90,24 +76,6 @@ function LayersIcon() {
       <path d="M8 2 1.5 5.5 8 9l6.5-3.5L8 2Z" />
       <path d="m1.5 8.5 6.5 3.5 6.5-3.5" />
       <path d="m1.5 11.2 6.5 3.3 6.5-3.3" />
-    </svg>
-  );
-}
-
-function ResetIcon() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.3"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="8" r="5.5" />
-      <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none" />
-      <path d="M8 0.5v2.5M8 13v2.5M0.5 8H3M13 8h2.5" />
     </svg>
   );
 }

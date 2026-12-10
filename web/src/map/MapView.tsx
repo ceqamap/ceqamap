@@ -105,9 +105,6 @@ export interface MapViewProps {
 }
 
 export interface MapViewHandle {
-  zoomIn(): void;
-  zoomOut(): void;
-  resetView(): void;
   /**
    * Frame these positions (e.g. the latest arrivals). With one place and its project id, end centered on the
    * project's drawn dot: projects known only to an area are drawn in a spiral around the area's anchor, which
@@ -162,9 +159,6 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
   const [mapReady, setMapReady] = useState(false);
 
   useImperativeHandle(ref, () => ({
-    zoomIn: () => mapRef.current?.zoomIn(),
-    zoomOut: () => mapRef.current?.zoomOut(),
-    resetView: () => mapRef.current?.fitBounds(CALIFORNIA_BOUNDS, { padding: fitPadding() }),
     showPlaces: (places) => {
       const map = mapRef.current;
       if (!map || places.length === 0) return;
@@ -221,8 +215,8 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
         cooperativeGestures: false,
       });
       map.touchZoomRotate.disableRotation();
-      // Credits: in the bottom-right corner on desktop; on phones, in the
-      // controls column under the zoom buttons (see Controls). Added as usual,
+      // Credits: beside the filter button at bottom right on desktop; on phones,
+      // in the controls column under the layer button (see Controls). Added as usual,
       // then moved between the two as the window crosses the breakpoint.
       map.addControl(
         new maplibregl.AttributionControl({ compact: true, customAttribution: SITE_CREDITS }),
