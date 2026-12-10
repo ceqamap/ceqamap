@@ -275,13 +275,7 @@ export function App() {
         arrivalIndex={arrivalIndex}
         onNextArrival={nextArrival}
       />
-      <Controls
-        basemap={basemapId}
-        onBasemap={changeBasemap}
-        onZoomIn={() => map.current?.zoomIn()}
-        onZoomOut={() => map.current?.zoomOut()}
-        onReset={() => map.current?.resetView()}
-      />
+      <Controls basemap={basemapId} onBasemap={changeBasemap} />
       <Legend
         meta={meta}
         mode={basemap.mode}

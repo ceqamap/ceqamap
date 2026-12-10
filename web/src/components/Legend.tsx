@@ -54,7 +54,7 @@ const LOCATIONS: { id: MapMark; dot: string; label: string; title: string }[] = 
 const tap = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click';
 
 /**
- * Key to the map, and its filters: click a stage or a location to hide or
+ * Key to the map, and its filters, behind a button at bottom right: click a stage or a location to hide or
  * show it, Alt/Option-click to show only that one. Counts follow the time
  * window, and each list counts within what the other list shows.
  *
@@ -63,7 +63,7 @@ const tap = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click';
  * under the pointer as rows are toggled.
  */
 export function Legend({ meta, mode, scope, stages, marks, canFilterMarks, onStages, onMarks }: Props) {
-  const [open, setOpen] = useState(() => window.innerWidth >= 720 && window.innerHeight >= 680);
+  const [open, setOpen] = useState(false);
   const counts = meta ? scopeCounts(meta, scope, stages, marks) : null;
   const stagesFiltered = !allStagesShown(stages);
   const marksFiltered = !allMarksShown(marks);
@@ -80,10 +80,10 @@ export function Legend({ meta, mode, scope, stages, marks, canFilterMarks, onSta
           className="map-button"
           aria-expanded={open}
           aria-controls="legend-body"
-          aria-label={open ? 'Collapse the map key' : 'Expand the map key'}
+          aria-label={open ? 'Close the filters' : 'Filters and map key'}
           onClick={() => setOpen((o) => !o)}
         >
-          {open ? '−' : '+'}
+          {open ? '−' : <FilterIcon />}
         </button>
       </div>
       {/* Always rendered, so opening and closing can animate; inert while closed. */}
@@ -177,6 +177,22 @@ export function Legend({ meta, mode, scope, stages, marks, canFilterMarks, onSta
         </div>
       </div>
     </section>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+    >
+      <path d="M1.5 3.5h13M4 8h8M6.5 12.5h3" strokeLinecap="round" />
+    </svg>
   );
 }
 

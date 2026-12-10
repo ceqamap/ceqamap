@@ -365,8 +365,8 @@ a {
 }
 
 /* Opens like the map key: height (0fr <-> 1fr) and a fade. While closed the
-   card is hidden and its negative margin cancels the column gap, so the zoom
-   controls don't move; opening slides them down. */
+   card is hidden and its negative margin cancels the column gap, so what's
+   below (the credits, on phones) doesn't move; opening slides it down. */
 .basemap-panel {
   display: grid;
   grid-template-rows: 0fr;
@@ -432,14 +432,7 @@ a {
   border: 1px solid var(--line-strong);
 }
 
-.zoom-group {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  padding: 2px;
-}
-/* Round icon button with a quiet paper hover: map zoom controls, legend toggle.
+/* Round icon button with a quiet paper hover: legend toggle, message close.
    (The drawer's outlined close button is .icon-button.) */
 .map-button {
   display: grid;
@@ -462,21 +455,30 @@ a {
 
 .legend {
   position: absolute;
-  left: var(--gutter);
+  right: var(--gutter);
   bottom: var(--gutter); /* level with the project drawer's bottom edge */
   z-index: 2;
   width: var(--panel-width);
-  /* Same 2px inset as the zoom controls, so the header button lines up with them. */
   padding: 2px;
+  transition:
+    width 320ms var(--ease),
+    border-radius 320ms var(--ease),
+    transform var(--drawer-out);
 }
-/* Collapsed: a pill as tall as the zoom controls are wide (36px button + 2px
-   inset + border). The radius is half that height, not 999px, so it eases
-   smoothly to and from the card radius. */
-.legend {
-  transition: border-radius 320ms var(--ease);
-}
+/* Closed: a round filter button (36px + 2px inset + border). The radius is half
+   that, not 999px, so it eases smoothly to and from the card radius. */
 .legend.collapsed {
+  width: 42px;
+  border-color: var(--line-strong);
   border-radius: 21px;
+}
+/* Moves with the drawer, like .controls. */
+.drawer-open .legend {
+  transform: translateX(calc(-1 * (var(--drawer-width) + var(--gutter))));
+  transition:
+    width 320ms var(--ease),
+    border-radius 320ms var(--ease),
+    transform var(--drawer-in);
 }
 /* Expand and collapse: animate the body's height (0fr <-> 1fr) and fade it. */
 .legend-reveal {
@@ -501,15 +503,23 @@ a {
 .legend-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
+}
+.legend-head .eyebrow {
+  margin-right: auto;
   padding-left: 14px;
+  white-space: nowrap;
+}
+.legend.collapsed .eyebrow {
+  display: none;
 }
 .legend-head .eyebrow {
   cursor: pointer;
   user-select: none;
 }
 .legend-body {
+  width: calc(var(--panel-width) - 6px); /* fixed, so text doesn't rewrap while opening */
   padding: 0 14px 10px;
 }
 .legend hr {
@@ -974,7 +984,8 @@ a {
   font-size: 11px;
 }
 .maplibregl-ctrl-bottom-right {
-  margin: 0 var(--gutter) var(--gutter) 0;
+  /* Left of the filter button (42px), centered on it. */
+  margin: 0 calc(var(--gutter) + 52px) calc(var(--gutter) + 2px) 0;
   /* Moves with the drawer, like .controls: otherwise the open drawer covers
      the credits' info button in the bottom-right corner. */
   transition: transform var(--drawer-out);
@@ -983,7 +994,7 @@ a {
   transform: translateX(calc(-1 * (var(--drawer-width) + var(--gutter))));
   transition: transform var(--drawer-in);
 }
-/* Desktop: credits in the bottom-right corner.
+/* Desktop: credits at bottom right, beside the filter button.
    Attribution as a pill like the map layer button: 38px tall with its border,
    the info icon a 36px round button at its right end. Expanded, the credits
    sit inside the same pill. */
@@ -1044,8 +1055,8 @@ a {
     opacity 240ms ease 80ms,
     visibility 0s;
 }
-/* Phones: the credits sit in the controls column, under the zoom buttons
-   (MapView moves them there): a 42px round button, as wide as them. Open, the
+/* Phones: the credits sit in the controls column, under the layer button
+   (MapView moves them there): a 42px round button, as wide as it. Open, the
    credits drop down below it in a full-width card, like the map key, instead
    of growing sideways across the map. MapLibre still runs the control: it
    starts open and closes when the map is first dragged. */
@@ -1212,7 +1223,7 @@ a {
     padding-top: 8px;
     margin-top: 8px;
   }
-  /* Round, and as wide as the zoom controls and credits below it (42px). */
+  /* Round, and as wide as the credits button below it (42px). */
   .layers-button {
     width: 42px;
     height: 42px;
@@ -1221,25 +1232,31 @@ a {
     font-size: 0;
     gap: 0;
   }
-  /* Collapsed: a pill along the bottom, its right edge flush with the controls
-     column above. Open: a full sheet up to the top gutter, above the header,
-     map layer button and zoom controls (which would otherwise cover the
-     collapse button). Height animates between two lengths, so it eases on
-     every browser. Its bottom stays 24px above the gutter: in-app browsers
-     (DuckDuckGo on iOS) lay the page out under their translucent toolbar. */
+  /* Closed: the filter button. Open: a full sheet up to the top gutter, above
+     the header and map layer button. Width and height animate between two
+     lengths, so they ease on every browser. Its bottom stays 24px above the
+     gutter: in-app browsers (DuckDuckGo on iOS) lay the page out under their
+     translucent toolbar. */
   .legend {
     display: flex;
     flex-direction: column;
-    width: calc(100% - var(--gutter) * 2);
-    height: 42px; /* 36px button + 2px inset + border, as the collapsed pill */
+    height: 42px;
     bottom: calc(var(--gutter) + 24px);
     transition:
-      border-radius 320ms var(--ease),
-      height 320ms var(--ease);
+      width 320ms var(--ease),
+      height 320ms var(--ease),
+      border-radius 320ms var(--ease);
   }
   .legend.open {
     z-index: 4; /* above header (2) and controls (3); below the drawer (5) */
+    width: calc(100% - var(--gutter) * 2);
     height: calc(100% - var(--gutter) * 2 - 24px);
+  }
+  .drawer-open .legend {
+    transform: none; /* the drawer is a bottom sheet here */
+  }
+  .legend-body {
+    width: calc(100vw - var(--gutter) * 2 - 6px);
   }
   .legend-head {
     flex: none;
@@ -1268,9 +1285,9 @@ a {
     right: 0;
     bottom: 0;
     width: 100%;
-    /* Stops below the controls column (top gutter, layer button, zoom, info
-       button: 228px, plus a 12px gap), so the info button stays visible. */
-    max-height: min(78vh, calc(100% - 240px));
+    /* Stops below the controls column (top gutter, layer button, info
+       button: 104px, plus a 12px gap), so the info button stays visible. */
+    max-height: min(78vh, calc(100% - 116px));
     border-radius: 20px 20px 0 0;
     transform: translateY(100%);
     padding-bottom: env(safe-area-inset-bottom);
@@ -1298,12 +1315,12 @@ a {
 
 /* ---------------------------------------------------------------- toast */
 
-/* On the same baseline as the map key and the credits' info button, and as tall
-   as the collapsed key (36px button + 2px inset + border). Centered, between
-   the key's column and a matching space on the right. */
+/* On the same baseline as the filter and info buttons, and as tall as the
+   filter button (36px + 2px inset + border). */
 .toast {
   position: absolute;
-  z-index: 4;
+  z-index: 3; /* under the open filter sheet on phones */
+  /* Centered, clear of the open map key on the right. */
   left: calc(var(--panel-width) + var(--gutter) * 2);
   right: calc(var(--panel-width) + var(--gutter) * 2);
   bottom: var(--gutter);
@@ -1318,27 +1335,24 @@ a {
   font-size: 13.5px;
   line-height: 1.4;
 }
-/* Stays clear of the open drawer, so its close button can be reached. */
-.drawer-open .toast {
-  right: calc(var(--drawer-width) + var(--gutter) * 3 + 38px);
-}
-/* Narrower windows: only the info button (38px) needs room on the right. */
+/* Narrower windows: leave room for the two buttons only (42 + 10 + 38px). */
 @media (max-width: 1099px) {
   .toast {
-    right: calc(var(--gutter) * 2 + 38px);
-  }
-  /* Too little room beside the key with a project open: cover it until dismissed. */
-  .drawer-open .toast {
     left: var(--gutter);
-    right: calc(var(--drawer-width) + var(--gutter) * 2);
+    right: calc(var(--gutter) * 2 + 90px);
   }
 }
-/* Phones: the key spans the bottom, so the message sits just above it. */
+/* Stays clear of the open drawer and the buttons that move with it. */
+.drawer-open .toast {
+  left: var(--gutter);
+  right: calc(var(--drawer-width) + var(--gutter) * 3 + 90px);
+}
+/* Phones: beside the filter button, level with it. */
 @media (max-width: 719px) {
   .toast,
   .drawer-open .toast {
     left: var(--gutter);
-    right: var(--gutter);
-    bottom: calc(var(--gutter) + 24px + 42px + 10px);
+    right: calc(var(--gutter) * 2 + 42px);
+    bottom: calc(var(--gutter) + 24px);
   }
 }
