@@ -1292,16 +1292,14 @@ a {
     font-size: 0;
     gap: 0;
   }
-  /* Closed: the filter button. Open: a full sheet up to the top gutter, above
-     the header and map layer button. Width and height animate between two
-     lengths, so they ease on every browser. Its bottom stays 24px above the
-     gutter: in-app browsers (DuckDuckGo on iOS) lay the page out under their
-     translucent toolbar. */
+  /* Closed: the filter button, as far from the bottom as the other buttons are
+     from the top. Open: a full sheet up to the top gutter, above the header and
+     map layer button. Width and height animate between two lengths, so they ease
+     on every browser. */
   .legend {
     display: flex;
     flex-direction: column;
     height: 42px;
-    bottom: calc(var(--gutter) + 24px);
     transition:
       width 320ms var(--ease),
       height 320ms var(--ease),
@@ -1310,7 +1308,7 @@ a {
   .legend.open {
     z-index: 4; /* above header (2) and controls (3); below the drawer (5) */
     width: calc(100% - var(--gutter) * 2);
-    height: calc(100% - var(--gutter) * 2 - 24px);
+    height: calc(100% - var(--gutter) * 2);
   }
   .drawer-open .legend {
     transform: none; /* the drawer is a bottom sheet here */
@@ -1412,6 +1410,5 @@ a {
   .drawer-open .toast {
     left: var(--gutter);
     right: calc(var(--gutter) * 2 + 42px);
-    bottom: calc(var(--gutter) + 24px);
   }
 }
