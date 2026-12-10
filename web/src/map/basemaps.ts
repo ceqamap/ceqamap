@@ -113,16 +113,22 @@ async function aerial(vector?: StyleSpecification): Promise<StyleSpecification> 
   };
 }
 
-/** USGS shaded relief with green land and blue water (see reliefTint). */
+/** USGS shaded relief with green land, blue water, highways and place names (see reliefTint). */
 async function shadedRelief(): Promise<StyleSpecification> {
-  const [relief, { reliefTint }] = await Promise.all([usgs('USGSShadedReliefOnly', 13)(), import('./paperify.ts')]);
+  const [relief, { RELIEF, reliefTint }] = await Promise.all([
+    usgs('USGSShadedReliefOnly', 13)(),
+    import('./paperify.ts'),
+  ]);
   return {
     ...relief,
     sources: {
       ...relief.sources,
-      water: { type: 'vector', url: OPENFREEMAP_PLANET, attribution: OSM_ATTRIBUTION },
+      openmaptiles: { type: 'vector', url: OPENFREEMAP_PLANET, attribution: OSM_ATTRIBUTION },
     },
-    layers: [...relief.layers, ...reliefTint('water')],
+    layers: [
+      ...relief.layers.map((l) => (l.type === 'raster' ? { ...l, paint: { 'raster-contrast': RELIEF.contrast } } : l)),
+      ...reliefTint('openmaptiles'),
+    ],
   };
 }
 

@@ -186,13 +186,24 @@ export function oceanMask(source: string): LayerSpecification {
 }
 
 /** Tints for the shaded relief basemap, whose USGS tiles are plain gray. */
-export const RELIEF = { land: '#8fb070', landOpacity: 0.2, water: '#bcd7e6' };
+export const RELIEF = {
+  land: '#8fb070',
+  landOpacity: 0.2,
+  water: '#bcd7e6',
+  /** Raster contrast added to the gray tiles, to make up for the wash. */
+  contrast: 0.25,
+  highway: '#ffffff',
+  boundary: '#77736a',
+  label: '#3b3a38',
+  halo: 'rgba(244, 244, 238, 0.9)',
+};
 
 /**
  * Layers drawn over the gray relief: a light green wash, then water from
  * OpenMapTiles on top, so lakes, bays and the ocean are flat blue. Dry lakes and
  * seasonal streams (`intermittent`), common in California's deserts, stay land.
- * If the water tiles fail, the relief and wash still draw.
+ * Faint highways, state and national lines, and city and town names go over
+ * that, for orientation. If the vector tiles fail, the relief and wash still draw.
  */
 export function reliefTint(source: string): LayerSpecification[] {
   const lasting = ['!=', ['get', 'intermittent'], 1];
@@ -218,7 +229,52 @@ export function reliefTint(source: string): LayerSpecification[] {
       filter: ['all', ['==', ['get', 'class'], 'river'], lasting],
       paint: { 'line-color': RELIEF.water, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 2.5] },
     },
+    {
+      id: 'relief-highways',
+      type: 'line',
+      source,
+      'source-layer': 'transportation',
+      minzoom: 6,
+      filter: ['match', ['get', 'class'], ['motorway', 'trunk'], true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': RELIEF.highway,
+        'line-opacity': 0.85,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 10, 1.6, 14, 4],
+      },
+    },
+    {
+      id: 'relief-boundaries',
+      type: 'line',
+      source,
+      'source-layer': 'boundary',
+      // National (2) and state (4) lines on land only.
+      filter: ['all', ['match', ['get', 'admin_level'], [2, 4], true, false], ['!=', ['get', 'maritime'], 1]],
+      paint: { 'line-color': RELIEF.boundary, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1, 12, 2] },
+    },
+    reliefPlaces(source, 'town', 9, 11.5),
+    reliefPlaces(source, 'city', 0, 13),
   ] as LayerSpecification[];
+}
+
+/** Names for one OpenMapTiles place class; the more important (lower rank) win collisions. */
+function reliefPlaces(source: string, kind: 'city' | 'town', minzoom: number, size: number) {
+  return {
+    id: `relief-${kind}`,
+    type: 'symbol',
+    source,
+    'source-layer': 'place',
+    minzoom,
+    filter: ['==', ['get', 'class'], kind],
+    layout: {
+      'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']],
+      'text-font': ['Noto Sans Regular'],
+      'text-size': size,
+      'text-padding': 8,
+      'symbol-sort-key': ['get', 'rank'],
+    },
+    paint: { 'text-color': RELIEF.label, 'text-halo-color': RELIEF.halo, 'text-halo-width': 1.4 },
+  };
 }
 
 /**

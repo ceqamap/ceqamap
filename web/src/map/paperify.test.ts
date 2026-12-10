@@ -82,11 +82,19 @@ describe('paperify', () => {
 });
 
 describe('reliefTint', () => {
-  it('washes the land first, then draws water and rivers over it', () => {
+  it('washes the land first, then draws water, lines and names over it', () => {
     const layers = reliefTint('water');
     assert.deepEqual(
       layers.map((l) => l.id),
-      ['relief-land', 'relief-water', 'relief-rivers'],
+      [
+        'relief-land',
+        'relief-water',
+        'relief-rivers',
+        'relief-highways',
+        'relief-boundaries',
+        'relief-town',
+        'relief-city',
+      ],
     );
   });
 });
