@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { StyleSpecification } from 'maplibre-gl';
-import { AERIAL_OCEAN, labelOverlay, oceanMask, PALETTES, paperify, roleFor } from './paperify.ts';
+import { AERIAL_OCEAN, labelOverlay, oceanMask, PALETTES, paperify, reliefTint, roleFor } from './paperify.ts';
 
 type Layer = { paint: Record<string, unknown>; layout?: Record<string, unknown> };
 
@@ -78,5 +78,23 @@ describe('paperify', () => {
     assert.deepEqual(layer.filter, ['==', ['get', 'class'], 'ocean']);
     assert.equal(layer.paint['fill-color'], AERIAL_OCEAN);
     assert.deepEqual(layer.paint['fill-opacity'], ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 0]);
+  });
+});
+
+describe('reliefTint', () => {
+  it('washes the land first, then draws water, lines and names over it', () => {
+    const layers = reliefTint('water');
+    assert.deepEqual(
+      layers.map((l) => l.id),
+      [
+        'relief-land',
+        'relief-water',
+        'relief-rivers',
+        'relief-highways',
+        'relief-boundaries',
+        'relief-town',
+        'relief-city',
+      ],
+    );
   });
 });
