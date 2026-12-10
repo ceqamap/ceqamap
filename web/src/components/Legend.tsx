@@ -16,6 +16,7 @@ import {
   scopeCounts,
 } from '../lib/filters.ts';
 import { formatNumber } from '../lib/format.ts';
+import { CloseIcon } from './CloseIcon.tsx';
 
 interface Props {
   meta: PublishedMeta | null;
@@ -83,7 +84,19 @@ export function Legend({ meta, mode, scope, stages, marks, canFilterMarks, onSta
           aria-label={open ? 'Close the filters' : 'Filters and map key'}
           onClick={() => setOpen((o) => !o)}
         >
-          {open ? '−' : <FilterIcon />}
+          {open ? (
+            // An "x" on phones, where the key is a full sheet; a "−" on desktop (see app.css).
+            <>
+              <span className="legend-minus" aria-hidden="true">
+                −
+              </span>
+              <span className="legend-x">
+                <CloseIcon />
+              </span>
+            </>
+          ) : (
+            <FilterIcon />
+          )}
         </button>
       </div>
       {/* Always rendered, so opening and closing can animate; inert while closed. */}

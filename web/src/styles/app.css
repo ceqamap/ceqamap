@@ -514,6 +514,9 @@ a {
 .legend.collapsed .eyebrow {
   display: none;
 }
+.legend-x {
+  display: none;
+}
 .legend-head .eyebrow {
   cursor: pointer;
   user-select: none;
@@ -1260,6 +1263,12 @@ a {
   }
   .legend-body {
     width: calc(100vw - var(--gutter) * 2 - 6px);
+  }
+  .legend-minus {
+    display: none;
+  }
+  .legend-x {
+    display: grid;
   }
   .legend-head {
     flex: none;
