@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { StyleSpecification } from 'maplibre-gl';
-import { AERIAL_OCEAN, labelOverlay, oceanMask, PALETTES, paperify, reliefTint, roleFor } from './paperify.ts';
+import {
+  AERIAL_OCEAN,
+  geistLabels,
+  labelOverlay,
+  oceanMask,
+  PALETTES,
+  paperify,
+  reliefTint,
+  roleFor,
+} from './paperify.ts';
 
 type Layer = { paint: Record<string, unknown>; layout?: Record<string, unknown> };
 
