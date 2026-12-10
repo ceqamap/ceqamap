@@ -725,12 +725,15 @@ a {
 }
 
 .icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   border-radius: 50%;
   border: 1px solid var(--line-strong);
   background: transparent;
-  font-size: 13px;
 }
 .icon-button:hover {
   border-color: var(--ink);
@@ -1273,21 +1276,14 @@ a {
   .drawer-open .maplibregl-ctrl-bottom-right {
     transform: none; /* the drawer is a bottom sheet here */
   }
-  /* Above the sheet, so the credits card (which drops down from the info
-     button) isn't hidden behind it when it's opened with a project showing. */
-  .drawer-open .controls {
-    z-index: 6;
-  }
-  /* Drawer becomes a bottom sheet. */
+  /* Drawer becomes a full-screen sheet from the bottom, over the header and
+     controls; its top lines up with them. */
   .drawer {
-    top: auto;
+    top: var(--gutter);
     left: 0;
     right: 0;
     bottom: 0;
     width: 100%;
-    /* Stops below the controls column (top gutter, layer button, info
-       button: 104px, plus a 12px gap), so the info button stays visible. */
-    max-height: min(78vh, calc(100% - 116px));
     border-radius: 20px 20px 0 0;
     transform: translateY(100%);
     padding-bottom: env(safe-area-inset-bottom);

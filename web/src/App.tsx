@@ -11,6 +11,7 @@ import {
   STATUS_BY_ID,
   type TimeScope,
 } from '../../packages/shared/src/index.ts';
+import { CloseIcon } from './components/CloseIcon.tsx';
 import { Controls } from './components/Controls.tsx';
 import { Drawer } from './components/Drawer.tsx';
 import { Header } from './components/Header.tsx';
@@ -296,9 +297,7 @@ export function App() {
             aria-label="Dismiss message"
             onClick={() => setDismissed(mapError)}
           >
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-              <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.5" />
-            </svg>
+            <CloseIcon />
           </button>
         </div>
       )}

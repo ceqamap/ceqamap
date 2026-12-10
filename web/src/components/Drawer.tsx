@@ -6,6 +6,7 @@ import {
   type PublishedProject,
   STATUS_BY_ID,
 } from '../../../packages/shared/src/index.ts';
+import { CloseIcon } from './CloseIcon.tsx';
 import { fetchProject } from '../lib/data.ts';
 import {
   factTag,
@@ -110,7 +111,7 @@ export function Drawer({ sch, mode, onClose, onLoaded }: Props) {
           <div className="drawer-bar">
             <span className="eyebrow">SCH {shownSch}</span>
             <button className="icon-button" onClick={onClose} aria-label="Close project details">
-              ✕
+              <CloseIcon />
             </button>
           </div>
           <div className="drawer-body">
